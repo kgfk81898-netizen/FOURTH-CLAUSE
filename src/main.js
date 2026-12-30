@@ -667,5 +667,68 @@ function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/
  traffic.forEach(v=>{v.group.position.z+=dt*v.speed*v.direction;if(v.group.position.z>235)v.group.position.z=-235;if(v.group.position.z< -235)v.group.position.z=235;});
  pedestrians.forEach(p=>{p.group.position.z=p.originZ+Math.sin(now*.00035+p.phase)*3.5;p.group.position.x=p.originX+Math.sin(now*.00022+p.phase)*.8;});
  items.forEach(it=>{if(!it.found){it.group.rotation.y+=dt*.8;it.core.position.y=.9+Math.sin(now*.002)*.12}});if(extraction.visible){extraction.rotation.y+=dt*.35;if(player.position.distanceTo(extraction.position)<2.8){beginExtractionScene()}}}let target=new THREE.Vector3(player.position.x,insideAnnex?1.5:inHangar?2:driving?2.2:1.5,player.position.z);let offset=new THREE.Vector3(0,insideAnnex?3.1:inHangar?5:driving?5.2:3.1,insideAnnex?7.2:inHangar?10:driving?10:7.2).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.lerp(target.clone().add(offset),.12);camera.lookAt(target.clone().add(new THREE.Vector3(0,.25,0)));updateInteractionHint();renderer.render(scene,camera)}
+
+/* OFFICIAL DC GIS IMPORT — real road centerlines and 2023 roof footprints.
+   Coordinates are transformed into the game's local Washington projection. */
+const dcGISStatus=document.createElement('div');
+dcGISStatus.id='dcGISStatus';dcGISStatus.textContent='WASHINGTON GIS: CONNECTING';
+Object.assign(dcGISStatus.style,{position:'absolute',left:'12px',bottom:'12px',zIndex:'8',padding:'7px 10px',background:'#101a20dd',border:'1px solid #b89a68',color:'#e7d7b8',font:'11px monospace',letterSpacing:'.06em',pointerEvents:'none'});
+document.querySelector('#game')?.appendChild(dcGISStatus);
+const DC_ORIGIN={lon:-77.0365,lat:38.8977};
+const DC_SCALE=.04;
+function dcLocal(lon,lat){
+ const x=(lon-DC_ORIGIN.lon)*Math.cos(DC_ORIGIN.lat*Math.PI/180)*111320*DC_SCALE;
+ const z=-(lat-DC_ORIGIN.lat)*111320*DC_SCALE;
+ return [x,z];
+}
+async function loadOfficialDcGIS(){
+ try{
+  const bbox='-77.08,38.85,-76.99,38.94';
+  const roadUrl='https://maps2.dcgis.dc.gov/arcgis/rest/services/DCGIS_APPS/DDOT_TOPS/MapServer/5/query?where=1%3D1&geometry='+encodeURIComponent(bbox)+'&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=ROUTENAME&returnGeometry=true&outSR=4326&f=geojson&resultRecordCount=1800';
+  const buildingUrl='https://maps2.dcgis.dc.gov/arcgis/rest/services/DCGIS_DATA/Planimetrics_2023/MapServer/1/query?where=1%3D1&geometry='+encodeURIComponent(bbox)+'&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=DESCRIPTION&returnGeometry=true&outSR=4326&f=geojson&resultRecordCount=900';
+  const [roadsResponse,buildingsResponse]=await Promise.all([fetch(roadUrl),fetch(buildingUrl)]);
+  if(!roadsResponse.ok||!buildingsResponse.ok)throw new Error('DC GIS request failed');
+  const [roads,buildings]=await Promise.all([roadsResponse.json(),buildingsResponse.json()]);
+  if(roads.error||buildings.error)throw new Error('DC GIS returned a service error');
+  const roadPositions=[];
+  for(const feature of (roads.features||[])){
+   const paths=feature.geometry?.coordinates||[];
+   for(const path of paths)for(let i=1;i<path.length;i++){
+    const a=dcLocal(path[i-1][0],path[i-1][1]),b=dcLocal(path[i][0],path[i][1]);
+    if(Math.abs(a[0])>CITY_LIMIT||Math.abs(a[1])>CITY_LIMIT||Math.abs(b[0])>CITY_LIMIT||Math.abs(b[1])>CITY_LIMIT)continue;
+    roadPositions.push(a[0],.075,a[1],b[0],.075,b[1]);
+   }
+  }
+  if(roadPositions.length){
+   const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(roadPositions,3));
+   const lines=new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({color:0x8b9694,transparent:true,opacity:.78}));
+   lines.renderOrder=2;scene.add(lines);
+  }
+  let imported=0;
+  for(const feature of (buildings.features||[])){
+   if(imported>=520)break;
+   const rings=feature.geometry?.coordinates;if(!rings?.length)continue;
+   const ring=rings[0];if(ring.length<4)continue;
+   const coords=ring.map(p=>dcLocal(p[0],p[1]));
+   if(coords.some(p=>Math.abs(p[0])>CITY_LIMIT||Math.abs(p[1])>CITY_LIMIT))continue;
+   const shape=new THREE.Shape();shape.moveTo(coords[0][0],-coords[0][1]);
+   for(let i=1;i<coords.length;i++)shape.lineTo(coords[i][0],-coords[i][1]);
+   shape.closePath();
+   const area=Math.abs(coords.reduce((sum,p,i)=>{const q=coords[(i+1)%coords.length];return sum+p[0]*q[1]-q[0]*p[1]},0))/2;
+   if(area<.025)continue;
+   const height=THREE.MathUtils.clamp(7+Math.sqrt(area)*1.9,7,34);
+   const mesh=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:height,bevelEnabled:false,curveSegments:1}),mat(imported%5===0?0xaaa397:imported%5===1?0x858b8c:imported%5===2?0x9c9384:imported%5===3?0x747c80:0xb1aa9c,.9));
+   mesh.rotation.x=-Math.PI/2;mesh.position.y=.12;mesh.castShadow=false;mesh.receiveShadow=true;scene.add(mesh);imported++;
+  }
+  dcGISStatus.textContent='WASHINGTON GIS: '+roadPositions.length/6+' ROAD SEGMENTS / '+imported+' BUILDING FOOTPRINTS';
+  dcGISStatus.style.borderColor='#6ca58b';
+ }catch(error){
+  dcGISStatus.textContent='WASHINGTON GIS: OFFLINE — PROCEDURAL MAP ACTIVE';
+  dcGISStatus.style.borderColor='#b36d5e';
+  console.warn('DC GIS import unavailable; using local map.',error);
+ }
+}
+loadOfficialDcGIS();
+
 requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});

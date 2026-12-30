@@ -47,6 +47,30 @@ jobs:
         run: |
           node --input-type=module --check < src/main.js
           python3 -m py_compile scripts/ai_visual_review.py
+      - name: Check vehicle lamps and runtime performance telemetry
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+          const source = readFileSync('src/main.js', 'utf8');
+          const checks = [
+            ['front vehicle lamps', 'headlampMaterial'],
+            ['rear vehicle lamps', 'tailLampMaterial'],
+            ['shared lamp geometry', 'vehicleLampGeometry'],
+            ['lamp helper called for parked and moving vehicles', 'addVehicleLamps(g);'],
+            ['FPS telemetry', 'window.__FOURTH_CLAUSE_PERF__'],
+            ['draw-call telemetry', 'renderer.info.render.calls'],
+            ['triangle telemetry', 'renderer.info.render.triangles'],
+            ['GPU geometry telemetry', 'renderer.info.memory.geometries']
+          ];
+          for (const [label, token] of checks) {
+            const count = source.split(token).length - 1;
+            if (!count || (label.includes('parked and moving') && count < 2)) {
+              throw new Error('Missing vehicle/performance feature: ' + label);
+            }
+          }
+          console.log('Vehicle lighting and runtime telemetry checks passed.');
+          JS
+
       - name: Check renderer lifecycle and GPU recovery handling
         run: |
           node --input-type=module <<'JS'
@@ -243,6 +267,7 @@ jobs:
             mkdir -p test-results/maestro test-results/maestro-debug
             maestro test --test-output-dir=test-results/maestro --debug-output=test-results/maestro-debug --format=junit --output=test-results/maestro-report.xml .maestro/flows/android-smoke.yaml
             adb logcat -d -t 12000 > test-results/logcat.txt
+            grep 'FOURTH_CLAUSE_PERF' test-results/logcat.txt > test-results/performance-telemetry.txt || true
             python3 - <<'PY'
             from pathlib import Path
             import struct

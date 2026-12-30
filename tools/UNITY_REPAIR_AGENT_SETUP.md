@@ -18,7 +18,7 @@ Optional:
 
 ## How it works
 
-1. Runs every 30 minutes, or manually via Actions → Autonomous Unity repair agent → Run workflow.
+1. Runs every 5 minutes (GitHub Actions scheduled workflows do not support a 2-minute cron interval), or manually via Actions → Autonomous Unity repair agent → Run workflow.
 2. Finds the latest failed Unity CI run on the default branch.
 3. Reads failed-step logs and the three existing Unity C# scripts.
 4. Requests a small patch from the model.
@@ -31,5 +31,6 @@ Optional:
 - The agent cannot operate Unity's graphical editor or visually play the game.
 - Real Unity compilation and EditMode/PlayMode tests still require `UNITY_LICENSE` configured for the Unity CI workflow.
 - It only proposes changes to the three allow-listed C# scripts. It does not implement missing gameplay features autonomously.
+- This is currently one narrow repair agent, not a coordinated multi-agent development team. It does not create 3D art, animate characters, operate the Unity Editor, or play-test the game.
 - No PR is created when there is no failed Unity CI run or when the model cannot provide a safe patch.
 - The agent does not merge PRs.

@@ -48,6 +48,11 @@ jobs:
       - name: Install web and Capacitor dependencies
         run: npm install --no-audit --no-fund
 
+      - name: Stage local Three.js addon modules
+        run: |
+          mkdir -p vendor/three/build vendor/three/addons
+          cp node_modules/three/build/three.module.js vendor/three/build/three.module.js
+          cp -R node_modules/three/examples/jsm/. vendor/three/addons/
       - name: Validate JavaScript and AI reviewer syntax
         run: |
           node --input-type=module --check < src/main.js

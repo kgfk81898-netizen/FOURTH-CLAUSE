@@ -20,7 +20,7 @@ def fail_report(message: str) -> None:
 
 
 def main() -> int:
-    images = sorted(SCREEN_DIR.glob("*.png"))
+    images = sorted(SCREEN_DIR.rglob("*.png"))
     if not images:
         fail_report("No emulator PNG screenshots were produced. AI review was not run.")
         return 0

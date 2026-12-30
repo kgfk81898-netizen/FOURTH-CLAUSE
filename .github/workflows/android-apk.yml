@@ -218,7 +218,7 @@ jobs:
           if [ -z "$OPENAI_API_KEY" ]; then
             printf '%s\n' '# AI visual review skipped' '' 'Add the OPENAI_API_KEY Actions secret to enable screenshot analysis.' > test-results/ai-visual-review.md
           else
-            python3 scripts/ai_visual_review.py test-results/screenshots test-results/ai-visual-review.md
+            python3 scripts/ai_visual_review.py test-results test-results/ai-visual-review.md
           fi
 
       - name: Upload emulator test evidence

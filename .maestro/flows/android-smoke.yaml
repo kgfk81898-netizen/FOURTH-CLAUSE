@@ -18,12 +18,8 @@ tags:
 - takeScreenshot: 02-maestro-after-start
 - assertVisible: "ENTER / INTERACT"
 - swipe:
-    from:
-      x: 10%
-      y: 82%
-    to:
-      x: 18%
-      y: 82%
+    start: "10%, 82%"
+    end: "18%, 82%"
     duration: 1200
 - takeScreenshot: 03-maestro-after-movement
 - tapOn: "ENTER / INTERACT"

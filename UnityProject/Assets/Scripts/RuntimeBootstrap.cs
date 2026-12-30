@@ -168,11 +168,11 @@ namespace FourthClause
                 {
                     float a=front+.9f+col*(depth-1.8f)/sideColumns;
                     AddWindowQuad(vertices,triangles,uvs,
-                        new Vector3(left,bottom,a),new Vector3(left,top,a),
-                        new Vector3(left,top,a+.9f),new Vector3(left,bottom,a+.9f));
+                        new Vector3(left,bottom,a),new Vector3(left,bottom,a+.9f),
+                        new Vector3(left,top,a+.9f),new Vector3(left,top,a));
                     AddWindowQuad(vertices,triangles,uvs,
-                        new Vector3(right,bottom,a),new Vector3(right,bottom,a+.9f),
-                        new Vector3(right,top,a+.9f),new Vector3(right,top,a));
+                        new Vector3(right,bottom,a),new Vector3(right,top,a),
+                        new Vector3(right,top,a+.9f),new Vector3(right,bottom,a+.9f));
                 }
             }
 

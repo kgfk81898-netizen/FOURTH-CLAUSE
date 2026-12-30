@@ -179,6 +179,12 @@ jobs:
             adb shell input tap "$((WIDTH * 9 / 10))" "$((HEIGHT * 4 / 5))"
             sleep 5
             adb exec-out screencap -p > test-results/screenshots/03-after-controls.png
+            # Maestro adds accessibility-aware UI assertions and repeatable touch flows.
+            curl -fsSL "https://get.maestro.mobile.dev" | bash
+            export PATH="$HOME/.maestro/bin:$PATH"
+            maestro --version
+            mkdir -p test-results/maestro test-results/maestro-debug
+            maestro test --test-output-dir=test-results/maestro --debug-output=test-results/maestro-debug --format=junit --output=test-results/maestro-report.xml .maestro/flows/android-smoke.yaml
             adb logcat -d -t 12000 > test-results/logcat.txt
             python3 - <<'PY'
             from pathlib import Path

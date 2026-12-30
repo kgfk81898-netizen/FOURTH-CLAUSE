@@ -1010,8 +1010,6 @@ function clearMobilePointers(){
 window.addEventListener('blur',clearMobilePointers);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearMobilePointers()});
 document.addEventListener('contextmenu',e=>{if(e.target.closest('#game'))e.preventDefault()});
-document.querySelector('.pad').addEventListener('contextmenu',e=>e.preventDefault());
-document.querySelector('.pad').addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 const joystick=$('#joystick'),joystickKnob=$('#joystickKnob');let joystickPointer=null;
 function resetJoystick(){joystickPointer=null;move.forward=move.back=move.left=move.right=0;joystickKnob.style.transform='translate(-50%,-50%)'}
 function updateJoystick(e){const r=joystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,limit=r.width*.34;let dx=e.clientX-cx,dy=e.clientY-cy;const len=Math.hypot(dx,dy);if(len>limit){dx=dx/len*limit;dy=dy/len*limit}joystickKnob.style.transform='translate(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px))';const nx=dx/limit,ny=dy/limit;move.left=nx<-.16?Math.min(1,-nx):0;move.right=nx>.16?Math.min(1,nx):0;move.forward=ny<-.16?Math.min(1,-ny):0;move.back=ny>.16?Math.min(1,ny):0}

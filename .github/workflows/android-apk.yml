@@ -195,6 +195,20 @@ jobs:
             test -s test-results/screenshots/02-after-start.png
             test -s test-results/screenshots/03-after-controls.png
             echo "Android smoke test completed. Screenshots and logcat are ready."
+      - name: AI visual review of emulator screenshots
+        if: always()
+        continue-on-error: true
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_VISION_MODEL: gpt-4.1-mini
+        run: |
+          mkdir -p test-results
+          if [ -z "$OPENAI_API_KEY" ]; then
+            printf '%s\n' '# AI visual review skipped' '' 'Add the OPENAI_API_KEY Actions secret to enable screenshot analysis.' > test-results/ai-visual-review.md
+          else
+            python3 scripts/ai_visual_review.py test-results/screenshots test-results/ai-visual-review.md
+          fi
+
       - name: Upload emulator test evidence
         if: always()
         uses: actions/upload-artifact@v4

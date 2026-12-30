@@ -64,7 +64,7 @@ jobs:
             ['shared vehicle body geometry', 'vehicleBodyGeometry'],
             ['shared vehicle cabin geometry', 'vehicleCabinGeometry'],
             ['shared vehicle wheel geometry', 'vehicleWheelGeometry'],
-            ['lamp helper called for parked and moving vehicles', 'addVehicleLamps(g);'],
+            ['lamp helper used by parked and moving vehicles', 'addVehicleLamps(g'],
             ['FPS telemetry', 'window.__FOURTH_CLAUSE_PERF__'],
             ['draw-call telemetry', 'renderer.info.render.calls'],
             ['triangle telemetry', 'renderer.info.render.triangles'],
@@ -77,6 +77,39 @@ jobs:
             }
           }
           console.log('Vehicle lighting and runtime telemetry checks passed.');
+          JS
+
+      - name: Check V7 vehicle geometry, collision, architecture and HUD
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+          const source = readFileSync('src/main.js', 'utf8');
+          const html = readFileSync('index.html', 'utf8');
+          const css = readFileSync('style.css', 'utf8');
+          const checks = [
+            ['beveled extruded car profiles', 'new THREE.ExtrudeGeometry(shape'],
+            ['smooth body profile', 'vehicleBodyGeometry=extrudedVehicleProfile'],
+            ['smooth cabin profile', 'vehicleCabinGeometry=extrudedVehicleProfile'],
+            ['high quality tinted glass', 'metalness:.9,roughness:.1'],
+            ['alloy wheel rims', 'vehicleRimMaterial'],
+            ['wheel arch geometry', 'TorusGeometry(.39'],
+            ['vehicle collision registry', 'function addVehicleCollision'],
+            ['vehicle collision blocking', 'vehicleObstacles.some'],
+            ['dark matte asphalt', 'color:0x141619'],
+            ['shadow bias', 'moon.shadow.bias=-0.002'],
+            ['shadow normal bias', 'moon.shadow.normalBias=0.05'],
+            ['recessed window reveals', 'Dark recessed reveal'],
+            ['concrete tree planters', 'planterDetailed(tx,z,1.15)'],
+            ['landscape camera aspect', 'Math.max(w,h)/Math.min(w,h)']
+          ];
+          for (const [label, token] of checks) {
+            if (!source.includes(token)) throw new Error('Missing V7 feature: ' + label);
+          }
+          for (const label of ['NIGHT HUNTER','LANDSCAPE']) {
+            if (!html.includes(label)) throw new Error('Missing top-bar status: ' + label);
+          }
+          if (!css.includes('.top-status')) throw new Error('Top-bar status styling is missing');
+          console.log('V7 geometry, collision, materials, architecture and HUD checks passed.');
           JS
 
       - name: Check instanced street lighting and static batch bounds

@@ -145,6 +145,9 @@ for(let z=-65;z<=65;z+=22){
  for(const side of [-1,1])streetLamp(side*12.8,z+5);
 }
 
+// Shared street-prop materials must exist before the first street props are created.
+const urbanPropMaterials={metal:mat(0x30383a,.55),stone:mat(0x77766e,.92),wood:mat(0x594735,.88),green:mat(0x294735,.95),bin:mat(0x344b4b,.72)};
+
 // ROCK CREEK PARKWAY — detailed playable street frontage around Cole's spawn.
 const spawnConcrete=mat(0x777a76,.96),spawnCurb=mat(0xa4a49b,.9),spawnBrick=mat(0x766b5d,.94);
 for(const side of [-1,1]){
@@ -372,7 +375,6 @@ function gridStreetName(name,x,z,rotation=0){
  for(const px of [-1.55,1.55]){const bolt=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),boltMat);bolt.position.set(px,3.12,.15);group.add(bolt)}
 }
 // STREET-LEVEL ENVIRONMENT PASS: planted verges, street furniture and pedestrian details.
-const urbanPropMaterials={metal:mat(0x30383a,.55),stone:mat(0x77766e,.92),wood:mat(0x594735,.88),green:mat(0x294735,.95),bin:mat(0x344b4b,.72)};
 function streetBenchLegacy(x,z,rot=0){
  const g=new THREE.Group();
  const seat=new THREE.Mesh(new THREE.BoxGeometry(1.65,.12,.48),urbanPropMaterials.wood);seat.position.y=.58;g.add(seat);

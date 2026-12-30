@@ -245,11 +245,11 @@ function bollardLegacy(x,z){const b=new THREE.Mesh(new THREE.CylinderGeometry(.1
 for(let side of [-1,1]){
  for(let z=-190;z<=190;z+=38){
   const x=side*(10.2+(Math.floor((z+190)/38)%2)*.65);
-  planter(x,z,2.5,1.25);
-  streetBin(x+side*1.8,z+4);
-  if(Math.abs(z)%76===0)streetBench(x+side*1.9,z+9,side===1?Math.PI:0);
+  planterDetailed(x,z,2.5,1.25);
+  streetBinDetailed(x+side*1.8,z+4);
+  if(Math.abs(z)%76===0)streetBenchDetailed(x+side*1.9,z+9,side===1?Math.PI:0);
  }
- for(let z=-180;z<=180;z+=12){bollard(side*9.2,z)}
+ for(let z=-180;z<=180;z+=12){bollardDetailed(side*9.2,z)}
 }
 // Park edges receive layered shrubs and low planting rather than bare green planes.
 for(let px=-190;px<=190;px+=18){
@@ -386,7 +386,7 @@ const envMaterials={
  grass:mat(0x39583d,.98),leaf:mat(0x536b48,.96),stone:mat(0xb7ad9a,.88),
  water:mat(0x3c6878,.28)
 };
-function streetBench(x,z,rotation=0){
+function streetBenchDetailed(x,z,rotation=0){
  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rotation;
  const seat=new THREE.Mesh(new THREE.BoxGeometry(2.1,.14,.52),envMaterials.wood);seat.position.y=.72;g.add(seat);
  const back=new THREE.Mesh(new THREE.BoxGeometry(2.1,.62,.12),envMaterials.wood);back.position.set(0,1.02,-.2);g.add(back);
@@ -396,15 +396,15 @@ function streetBench(x,z,rotation=0){
  }
  scene.add(g);
 }
-function streetBin(x,z){
+function streetBinDetailed(x,z){
  const body=new THREE.Mesh(new THREE.CylinderGeometry(.34,.38,.9,12),envMaterials.metal);body.position.set(x,.52,z);scene.add(body);
  const lid=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.12,12),envMaterials.curb);lid.position.set(x,1.02,z);scene.add(lid);
 }
-function bollard(x,z){
+function bollardDetailed(x,z){
  const post=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,.85,10),envMaterials.metal);post.position.set(x,.48,z);scene.add(post);
  const cap=new THREE.Mesh(new THREE.SphereGeometry(.105,8,6),envMaterials.curb);cap.position.set(x,.93,z);scene.add(cap);
 }
-function planter(x,z,scale=1){
+function planterDetailed(x,z,scale=1){
  const box=new THREE.Mesh(new THREE.BoxGeometry(2.1*scale,.48*scale,1.15*scale),envMaterials.stone);box.position.set(x,.24*scale,z);scene.add(box);
  for(let i=0;i<3;i++){
   const shrub=new THREE.Mesh(new THREE.IcosahedronGeometry(.48*scale,1),envMaterials.leaf);
@@ -426,23 +426,23 @@ function grassPatch(x,z,w,d){
 }
 function addStreetFurniture(){
  // Benches, bins and planters around the civic green and reflecting pool.
- for(const z of [91,133])for(const x of [-78,-42,0,42,78]){streetBench(x,z,x%2?0:Math.PI);planter(x+5,z,1)}
- for(const x of [-105,-65,-25,15,55,95]){streetBin(x,86);streetBin(x,138)}
+ for(const z of [91,133])for(const x of [-78,-42,0,42,78]){streetBenchDetailed(x,z,x%2?0:Math.PI);planterDetailed(x+5,z,1)}
+ for(const x of [-105,-65,-25,15,55,95]){streetBinDetailed(x,86);streetBinDetailed(x,138)}
  // Pedestrian bollards and curb segments along the central civic approaches.
- for(const z of [-28,-12,4,20,36])for(const side of [-1,1])bollard(side*10.4,z);
+ for(const z of [-28,-12,4,20,36])for(const side of [-1,1])bollardDetailed(side*10.4,z);
  for(let x=-108;x<145;x+=18){curbRun(x,78,16,'x');curbRun(x,146,16,'x')}
  // Small landscaped pockets in the urban blocks.
  for(const [x,z] of [[-135,-105],[-95,45],[115,-105],[145,35],[65,175],[-125,155]]){
-  grassPatch(x,z,10,8);planter(x+4,z+3,.8);
+  grassPatch(x,z,10,8);planterDetailed(x+4,z+3,.8);
  }
  // Waterfront promenade: repeated lamps, benches and a stone edge.
- for(let z=-135;z<=180;z+=35){streetBench(-190,z,Math.PI/2);streetLamp(-184,z);streetBin(-187,z+7)}
+ for(let z=-135;z<=180;z+=35){streetBenchDetailed(-190,z,Math.PI/2);streetLamp(-184,z);streetBinDetailed(-187,z+7)}
  curbRun(-193,25,320,'z');
  // Park paths and low planting around Rock Creek.
  for(let z=-130;z<=-8;z+=30){
   const path=new THREE.Mesh(new THREE.PlaneGeometry(5,18),mat(0x77796f,.96));
   path.rotation.x=-Math.PI/2;path.position.set(-176,.12,z);scene.add(path);
-  for(const side of [-1,1])planter(-176+side*5,z,0.7);
+  for(const side of [-1,1])planterDetailed(-176+side*5,z,0.7);
  }
 }
 addStreetFurniture();

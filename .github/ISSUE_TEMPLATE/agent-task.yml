@@ -1,0 +1,55 @@
+name: AI Agent Task
+about: Create a bounded FOURTH CLAUSE agent task
+ title: "[AGENT] "
+labels: ["agent-task"]
+body:
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Assigned agent
+      options:
+        - Technical Lead
+        - Gameplay Engineer
+        - Environment Artist
+        - Character Artist and Animator
+        - AI Engineer
+        - Mission Designer
+        - QA Engineer
+        - Performance Engineer
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: One concrete outcome. Do not combine unrelated features.
+    validations:
+      required: true
+  - type: textarea
+    id: non_goals
+    attributes:
+      label: Non-goals
+      description: Explicitly state what must not be changed.
+    validations:
+      required: true
+  - type: textarea
+    id: allowed_files
+    attributes:
+      label: Allowed files and assets
+      description: List the exact files or directories the agent may modify.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Objective checks and required evidence.
+    validations:
+      required: true
+  - type: textarea
+    id: validation
+    attributes:
+      label: Validation performed
+      description: Commands, CI links, build output, screenshots or device evidence. Write "not run" when not run.
+    validations:
+      required: true

@@ -24,6 +24,40 @@ for(let z=-65;z<70;z+=8){tree(-14-Math.sin(z)*2,z);tree(14+Math.cos(z)*2,z)}
 // Parked convoy vehicles: environmental landmarks, not combat targets.
 function car(x,z,color){const body=mat(color,.45);box(2.1,.65,4.4,body,x,.75,z);box(1.65,.65,1.9,glass,x,1.35,z-.15);for(let dx of [-.8,.8])for(let dz of [-1.35,1.35]){let w=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,.18,12),dark);w.rotation.z=Math.PI/2;w.position.set(x+dx,.4,z+dz);scene.add(w)}}
 car(-2,-8,0x11191e);car(2,-15,0x222a30);car(-3,-23,0x343b40);
+
+// Jacob — the interceptor driver. Visual design follows the user's supplied
+// reference: young Black man, short dense high-top curls, broad brows, warm
+// dark-brown skin, rounded youthful face. This is a stylized prototype mesh;
+// replace with a fully rigged scanned/artist-made model in the character pass.
+function createJacob(){
+ const g=new THREE.Group();
+ const skin=mat(0x754a36,.92), jacket=mat(0x171e25,.88), hair=mat(0x171512,.98);
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.39,.78,5,10),jacket);
+ torso.position.y=1.12;g.add(torso);
+ const neck=new THREE.Mesh(new THREE.CylinderGeometry(.12,.14,.2,10),skin);
+ neck.position.y=1.68;g.add(neck);
+ const face=new THREE.Mesh(new THREE.SphereGeometry(.285,20,16),skin);
+ face.scale.set(.94,1.08,.9);face.position.y=1.98;g.add(face);
+ const curls=new THREE.Mesh(new THREE.SphereGeometry(.31,18,14),hair);
+ curls.scale.set(1.02,.72,.98);curls.position.set(0,2.22,-.015);g.add(curls);
+ // Subtle brows and eyes keep the face readable at gameplay camera distance.
+ for(const x of [-.105,.105]){
+  const brow=new THREE.Mesh(new THREE.BoxGeometry(.085,.025,.035),hair);
+  brow.position.set(x,2.055,.247);g.add(brow);
+  const eye=new THREE.Mesh(new THREE.SphereGeometry(.026,8,8),mat(0x171312));
+  eye.position.set(x,2.005,.265);g.add(eye);
+ }
+ for(const x of [-.2,.2]){
+  const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.55,4,8),jacket);
+  arm.position.set(x,1.13,0);arm.rotation.z=x<0?-.12:.12;g.add(arm);
+  const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.115,.62,4,8),dark);
+  leg.position.set(x*.58,.43,0);g.add(leg);
+ }
+ g.position.set(3.8,0,-21.4);g.rotation.y=-.35;
+ g.traverse(o=>{if(o.isMesh)o.castShadow=true});
+ scene.add(g);return g;
+}
+const jacob=createJacob();
 const player=new THREE.Group();scene.add(player);
 const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.85,4,8),mat(0x202b34));torso.position.y=1.2;player.add(torso);
 const head=new THREE.Mesh(new THREE.SphereGeometry(.25,16,12),mat(0x9b765e));head.position.y=1.95;player.add(head);

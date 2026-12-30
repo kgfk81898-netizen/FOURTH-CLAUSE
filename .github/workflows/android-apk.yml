@@ -138,6 +138,7 @@ jobs:
           ./gradlew --no-daemon assembleDebug
 
       - name: Run automated Android gameplay smoke test
+        timeout-minutes: 12
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -163,7 +164,7 @@ jobs:
               exit 1
             fi
             # Start-screen button is centered. The game is locked to landscape.
-            adb shell input tap "$((WIDTH / 2))" "$((HEIGHT / 2))"
+            adb shell input tap "$((WIDTH / 2))" "$((HEIGHT * 3 / 5))"
             sleep 8
             adb exec-out screencap -p > test-results/screenshots/02-after-start.png
             # Exercise the left movement stick, then the unified action button.
@@ -173,6 +174,18 @@ jobs:
             sleep 5
             adb exec-out screencap -p > test-results/screenshots/03-after-controls.png
             adb logcat -d -t 12000 > test-results/logcat.txt
+            python3 - <<'PY'
+            from pathlib import Path
+            import struct
+            for path in sorted(Path("test-results/screenshots").glob("*.png")):
+                data = path.read_bytes()
+                if len(data) < 4096 or data[:8] != b"\x89PNG\r\n\x1a\n":
+                    raise SystemExit(f"Invalid or suspiciously small screenshot: {path} ({len(data)} bytes)")
+                width, height = struct.unpack(">II", data[16:24])
+                if width < 640 or height < 360:
+                    raise SystemExit(f"Unexpected screenshot resolution: {path} {width}x{height}")
+                print(f"Captured {path}: {width}x{height}, {len(data)} bytes")
+            PY
             if grep -E "FATAL EXCEPTION|Fatal signal [0-9]+|Process: com\\.fourthclause\\.game|Uncaught (TypeError|ReferenceError|SyntaxError)|Cannot read properties of (null|undefined)" test-results/logcat.txt; then
               echo "Android or WebView JavaScript crash signature detected; see test-results/logcat.txt"
               exit 1

@@ -225,6 +225,11 @@ jobs:
             adb shell input tap "$((WIDTH / 2))" "$((HEIGHT * 3 / 5))"
             sleep 8
             adb exec-out screencap -p > test-results/screenshots/02-after-start.png
+            # Capture Android process memory and frame-pacing diagnostics for this build.
+            adb shell dumpsys meminfo com.fourthclause.game > test-results/android-memory.txt
+            adb shell dumpsys gfxinfo com.fourthclause.game framestats > test-results/android-frame-stats.txt
+            adb shell getprop ro.build.version.release > test-results/android-version.txt
+            adb shell getprop ro.build.version.sdk >> test-results/android-version.txt
             # Exercise the left movement stick, then the unified action button.
             adb shell input swipe "$((WIDTH / 10))" "$((HEIGHT * 4 / 5))" "$((WIDTH * 18 / 100))" "$((HEIGHT * 4 / 5))" 1200
             sleep 3
@@ -283,6 +288,7 @@ jobs:
           retention-days: 30
 
       - name: Upload installable APK
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: fourth-clause-android-debug-apk

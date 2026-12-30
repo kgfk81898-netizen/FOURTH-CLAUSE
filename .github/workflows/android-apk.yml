@@ -112,6 +112,25 @@ jobs:
           console.log('V7 geometry, collision, materials, architecture and HUD checks passed.');
           JS
 
+      - name: Check PBR glass environment reflections
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+          const source = readFileSync('src/main.js', 'utf8');
+          const checks = [
+            ['procedural night environment', 'function createNightEnvironment()'],
+            ['equirectangular environment mapping', 'THREE.EquirectangularReflectionMapping'],
+            ['sRGB environment texture', 'texture.colorSpace=THREE.SRGBColorSpace'],
+            ['vehicle glass environment reflections', 'envMap:nightEnvironmentMap,envMapIntensity:1.15'],
+            ['facade glass environment reflections', 'envMap:nightEnvironmentMap,envMapIntensity:.72'],
+            ['district glass environment reflections', 'envMap:nightEnvironmentMap,envMapIntensity:.68']
+          ];
+          for (const [label, token] of checks) {
+            if (!source.includes(token)) throw new Error('Missing PBR reflection feature: ' + label);
+          }
+          console.log('PBR glass reflection environment checks passed.');
+          JS
+
       - name: Check instanced street lighting and static batch bounds
         run: |
           node --input-type=module <<'JS'

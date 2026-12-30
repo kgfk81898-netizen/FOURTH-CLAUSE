@@ -152,14 +152,15 @@ for(let yy=12;yy<250;yy+=38)for(let xx=12;xx<250;xx+=42){
 const distantFacadeTexture=new THREE.CanvasTexture(distantFacadeCanvas);
 const distantFacadeMaterial=new THREE.MeshStandardMaterial({map:distantFacadeTexture,roughness:.8});
 function districtBuilding(x,z,w,d,h,style){
+ const group=new THREE.Group();group.position.set(x,0,z);
  const colors=[0xaaa397,0x858b8c,0x9c9384,0x747c80,0xb1aa9c];
  const shell=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(colors[style%5],.9));
- shell.position.set(x,h/2,z);shell.castShadow=true;shell.receiveShadow=true;scene.add(shell);
+ shell.position.y=h/2;shell.castShadow=true;shell.receiveShadow=true;group.add(shell);
  const front=new THREE.Mesh(new THREE.PlaneGeometry(w*.94,h*.92),distantFacadeMaterial);
- front.position.set(x,h/2,z+d/2+.025);scene.add(front);
+ front.position.set(0,h/2,d/2+.025);group.add(front);
  const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.35,.35,d+.35),mat(0x625f58));
- roof.position.set(x,h+.16,z);scene.add(roof);
- cityObstacles.push({minX:x-w/2-1,maxX:x+w/2+1,minZ:z-d/2-1,maxZ:z+d/2+1});
+ roof.position.set(0,h+.16,0);group.add(roof);scene.add(group);
+ cityObstacles.push({minX:x-w/2-1,maxX:x+w/2+1,minZ:z-d/2-1,maxZ:z+d/2+1,proceduralGroup:group});
 }
 
 function namedAvenue(name,x1,z1,x2,z2,width=10){
@@ -716,9 +717,19 @@ async function loadOfficialDcGIS(){
    shape.closePath();
    const area=Math.abs(coords.reduce((sum,p,i)=>{const q=coords[(i+1)%coords.length];return sum+p[0]*q[1]-q[0]*p[1]},0))/2;
    if(area<.025)continue;
+   const minX=Math.min(...coords.map(p=>p[0])),maxX=Math.max(...coords.map(p=>p[0]));
+   const minZ=Math.min(...coords.map(p=>p[1])),maxZ=Math.max(...coords.map(p=>p[1]));
+   // Replace overlapping procedural blocks so the real roofline is the visible source of truth.
+   for(let j=cityObstacles.length-1;j>=0;j--){
+    const obstacle=cityObstacles[j];
+    if(obstacle.proceduralGroup&&minX<obstacle.maxX&&maxX>obstacle.minX&&minZ<obstacle.maxZ&&maxZ>obstacle.minZ){
+     obstacle.proceduralGroup.visible=false;cityObstacles.splice(j,1);
+    }
+   }
    const height=THREE.MathUtils.clamp(7+Math.sqrt(area)*1.9,7,34);
    const mesh=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:height,bevelEnabled:false,curveSegments:1}),mat(imported%5===0?0xaaa397:imported%5===1?0x858b8c:imported%5===2?0x9c9384:imported%5===3?0x747c80:0xb1aa9c,.9));
-   mesh.rotation.x=-Math.PI/2;mesh.position.y=.12;mesh.castShadow=false;mesh.receiveShadow=true;scene.add(mesh);imported++;
+   mesh.rotation.x=-Math.PI/2;mesh.position.y=.12;mesh.castShadow=false;mesh.receiveShadow=true;scene.add(mesh);
+   cityObstacles.push({minX,maxX,minZ,maxZ,officialFootprint:true});imported++;
   }
   dcGISStatus.textContent='WASHINGTON GIS: '+roadPositions.length/6+' ROAD SEGMENTS / '+imported+' BUILDING FOOTPRINTS';
   dcGISStatus.style.borderColor='#6ca58b';

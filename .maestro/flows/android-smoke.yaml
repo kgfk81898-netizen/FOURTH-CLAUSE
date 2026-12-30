@@ -15,6 +15,7 @@ tags:
     retryTapIfNoChange: true
 - waitForAnimationToEnd:
     timeout: 10000
+- assertNotVisible: "ENTER OPERATION"
 - takeScreenshot: 02-maestro-after-start
 - assertVisible: "ENTER / INTERACT"
 - swipe:

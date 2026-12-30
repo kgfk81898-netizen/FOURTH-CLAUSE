@@ -46,13 +46,15 @@ namespace FourthClause
             glassMaterial ??= MakeMaterial("Blue glass", new Color(.055f,.12f,.16f), .72f, .2f);
             int half = blockCount / 2;
             float extent = blockCount * blockSpacing;
-            CreatePrimitive("City ground", PrimitiveType.Cube, new Vector3(0,-.8f,0), new Vector3(extent*2,.8f,extent*2), new Color(.16f,.19f,.17f));
+            var ground=CreatePrimitive("City ground", PrimitiveType.Cube, new Vector3(0,-.8f,0), new Vector3(extent*2,.8f,extent*2), new Color(.16f,.19f,.17f));
+            ground.isStatic=true;
             for (int i=-half;i<=half;i++)
             {
                 float p=i*blockSpacing;
-                CreatePrimitive("North-South road",PrimitiveType.Cube,new Vector3(p,.02f,0),new Vector3(13,.12f,extent*2),roadMaterial);
-                CreatePrimitive("East-West road",PrimitiveType.Cube,new Vector3(0,.02f,p),new Vector3(extent*2,.12f,13),roadMaterial);
-
+                var northSouth=CreatePrimitive("North-South road",PrimitiveType.Cube,new Vector3(p,.02f,0),new Vector3(13,.12f,extent*2),roadMaterial);
+                northSouth.isStatic=true;
+                var eastWest=CreatePrimitive("East-West road",PrimitiveType.Cube,new Vector3(0,.02f,p),new Vector3(extent*2,.12f,13),roadMaterial);
+                eastWest.isStatic=true;
             }
             CreateRoadMarkings(extent);
             for(int x=-half;x<half;x++)
@@ -118,7 +120,8 @@ namespace FourthClause
         }
         private void BuildBlock(float x,float z,float size)
         {
-            CreatePrimitive("Sidewalk block",PrimitiveType.Cube,new Vector3(x,.13f,z),new Vector3(size,.28f,size),sidewalkMaterial);
+            var sidewalk=CreatePrimitive("Sidewalk block",PrimitiveType.Cube,new Vector3(x,.13f,z),new Vector3(size,.28f,size),sidewalkMaterial);
+            sidewalk.isStatic=true;
             int count=Random.Range(2,4);
             for(int i=0;i<count;i++)
             {
@@ -127,7 +130,8 @@ namespace FourthClause
                 var building=CreatePrimitive("Stone facade",PrimitiveType.Cube,new Vector3(bx,h*.5f+.28f,bz),new Vector3(w,h,d),facadeMaterial);
                 building.isStatic=true;
                 AddWindows(bx,bz,w,h,d);
-                CreatePrimitive("Roof parapet",PrimitiveType.Cube,new Vector3(bx,h+.62f,bz),new Vector3(w+.25f,1.1f,d+.25f),facadeMaterial);
+                var roof=CreatePrimitive("Roof parapet",PrimitiveType.Cube,new Vector3(bx,h+.62f,bz),new Vector3(w+.25f,1.1f,d+.25f),facadeMaterial);
+                roof.isStatic=true;
             }
         }
 

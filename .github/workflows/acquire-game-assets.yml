@@ -1,0 +1,55 @@
+name: Acquire licensed environment asset
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fourth-clause-asset-intake
+  cancel-in-progress: false
+
+jobs:
+  acquire-zwinger-night:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout asset branch
+        uses: actions/checkout@v4
+        with:
+          ref: android/capacitor-wrapper
+          fetch-depth: 0
+
+      - name: Download official 1K Poly Haven HDRI
+        run: |
+          node --input-type=module <<'JS'
+          import { mkdir, writeFile } from 'node:fs/promises';
+          const headers = { 'User-Agent': 'FOURTH-CLAUSE/1.0 (https://github.com/kgfk81898-netizen/FOURTH-CLAUSE; game asset intake)' };
+          const metadataResponse = await fetch('https://api.polyhaven.com/files/zwinger_night', { headers });
+          if (!metadataResponse.ok) throw new Error('Poly Haven metadata request failed: ' + metadataResponse.status);
+          const metadata = await metadataResponse.json();
+          const file = metadata?.hdri?.['1k']?.hdr;
+          if (!file?.url) throw new Error('Poly Haven API did not return the expected 1K HDR download.');
+          const response = await fetch(file.url, { headers });
+          if (!response.ok) throw new Error('HDR download failed: ' + response.status);
+          const bytes = Buffer.from(await response.arrayBuffer());
+          if (bytes.length < 100000 || bytes.length > 12000000) throw new Error('Unexpected HDR file size: ' + bytes.length);
+          const signature = bytes.subarray(0, 10).toString('ascii');
+          if (!signature.startsWith('#?RADIANCE') && !signature.startsWith('#?RGBE')) throw new Error('Downloaded file is not a Radiance HDR.');
+          await mkdir('assets/hdr', { recursive: true });
+          await writeFile('assets/hdr/night_city.hdr', bytes);
+          console.log('Imported Zwinger Night 1K HDR, bytes:', bytes.length);
+          JS
+
+      - name: Commit HDRI to the Android asset branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/hdr/night_city.hdr
+          if git diff --cached --quiet; then
+            echo "HDRI already current; no commit required."
+          else
+            git commit -m "Add licensed Poly Haven Zwinger Night 1K HDRI"
+            git push origin HEAD:android/capacitor-wrapper
+          fi

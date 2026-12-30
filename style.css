@@ -41,3 +41,71 @@
   #rotateNotice { display:none; }
   #game { visibility:visible; }
 }
+
+
+/* Tactical HUD refinement: layered mission dossier and communications console. */
+.mission,.intel{
+  background:linear-gradient(145deg,rgba(12,22,31,.96),rgba(5,12,19,.94));
+  border:1px solid rgba(174,145,94,.58);
+  box-shadow:0 14px 38px rgba(0,0,0,.34),inset 0 0 0 1px rgba(255,255,255,.025);
+  backdrop-filter:blur(14px);
+}
+.mission:before,.intel:before{
+  content:"";position:absolute;left:0;top:0;width:3px;height:100%;
+  background:linear-gradient(180deg,#d6b36d,rgba(214,179,109,.08));
+}
+.mission{width:min(350px,calc(100% - 48px));padding:19px 21px 14px}
+.panel-kicker,.mission-meta,.progress-label,.panel-footer,.intel-status,.intel-bottom{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  font:700 9px/1.4 ui-monospace,SFMono-Regular,monospace;letter-spacing:.12em;
+}
+.panel-kicker{color:#d6b36d;margin-bottom:16px}
+.panel-code{color:#80909a;font:700 9px ui-monospace,monospace;letter-spacing:.12em}
+.live-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#77c59b;box-shadow:0 0 9px #77c59b;margin-right:8px}
+.mission .eyebrow{font-size:9px;letter-spacing:.18em}
+.mission h1{font-size:clamp(20px,2.2vw,27px);line-height:1.12;letter-spacing:-.025em;margin:12px 0 8px;color:#f0eee7}
+.mission p{font-size:12px;line-height:1.65;color:#aebac1;margin:0}
+.mission-divider{height:1px;background:linear-gradient(90deg,#9e8050,rgba(158,128,80,.08));margin:17px 0 12px}
+.mission-meta{color:#82919a;margin-bottom:14px}
+.mission-meta strong{color:#e4d4b5;font-size:9px}
+.progress-label{color:#8e9ba2;margin-bottom:7px}
+.progress-label b{color:#e4c17c;font-size:11px}
+.progress{height:5px;background:#26333b;border:1px solid #35434b;margin:0;overflow:hidden}
+.progress span{background:linear-gradient(90deg,#9a713c,#e2c17b);box-shadow:0 0 12px #c49a57}
+.evidence-track{display:flex;gap:6px;margin-top:9px}
+.evidence-node{height:3px;flex:1;background:#35434a}
+.evidence-node:first-child{background:#c69a50}
+.panel-footer{border-top:1px solid rgba(145,159,166,.18);padding-top:11px;margin-top:15px;color:#65747d;font-size:8px}
+.intel{width:min(290px,calc(100% - 30px));padding:15px 16px 12px;max-height:230px}
+.intel-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.intel-heading>div{display:flex;align-items:center}
+.intel-heading .eyebrow{font-size:9px}
+.intel-status{justify-content:flex-start;color:#8fa0a8;border-top:1px solid rgba(145,159,166,.18);border-bottom:1px solid rgba(145,159,166,.18);padding:9px 0;font-size:8px}
+.intel-status b{margin-left:auto;color:#82c49b}
+.status-bars{display:flex;align-items:end;gap:2px;height:11px}
+.status-bars i{display:block;width:3px;background:#75b68f;height:45%}
+.status-bars i:nth-child(2){height:70%}.status-bars i:nth-child(3){height:90%}.status-bars i:nth-child(4){height:60%}
+.intel p.intel-entry{display:flex;gap:10px;align-items:flex-start;border:0;border-bottom:1px solid rgba(145,159,166,.12);padding:9px 0;margin:0;font-size:10px;line-height:1.45;color:#bdc7ca}
+.entry-time{color:#c49d5d;font:9px ui-monospace,monospace;flex:0 0 34px}
+.intel-bottom{border-top:1px solid rgba(145,159,166,.18);margin-top:9px;padding-top:10px;color:#74838b;font-size:8px}
+.intel-bottom strong{color:#c7d3d0;font-size:8px}
+@media(max-width:900px){
+ .mission{width:min(285px,36vw);padding:13px 14px 10px}
+ .panel-kicker{margin-bottom:10px;font-size:8px}
+ .mission h1{font-size:clamp(16px,2.2vw,21px);margin:8px 0 5px}
+ .mission p{font-size:10px;line-height:1.45}
+ .mission-divider{margin:10px 0 8px}
+ .mission-meta{margin-bottom:9px;font-size:8px}
+ .progress-label{font-size:8px}
+ .panel-footer{font-size:7px;padding-top:8px;margin-top:10px}
+ .intel{width:min(235px,30vw);padding:11px 12px 9px;max-height:27vh}
+ .intel-heading{margin-bottom:8px}
+ .intel-status{font-size:7px;padding:6px 0}
+ .intel p.intel-entry{font-size:9px;padding:6px 0}
+ .intel-bottom{font-size:7px;margin-top:6px;padding-top:7px}
+}
+@media(max-width:600px){
+ .mission{width:190px}
+ .intel{width:180px}
+ .panel-footer{display:none}
+}

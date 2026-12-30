@@ -101,7 +101,7 @@ p=Path("test-results/performance-telemetry.txt")
 lines=p.read_text(errors="replace").splitlines() if p.exists() else []
 samples=[]
 for line in lines:
-    match=re.search(r"\\[FOURTH_CLAUSE_PERF\\]\\s*(\\{.*\\})",line)
+    match=re.search(r"\[FOURTH_CLAUSE_PERF\]\s*(\{.*\})",line)
     if match:
         try: samples.append(json.loads(match.group(1)))
         except json.JSONDecodeError: pass
@@ -113,7 +113,7 @@ limits={"fps":12.0,"drawCalls":2500,"triangles":450000,"geometries":5000}
 failed=[]
 for key,limit in limits.items():
     value=float(sample.get(key,0))
-    if value < limit if key=="fps" else value > limit:
+    if (value < limit) if key=="fps" else (value > limit):
         failed.append(f"{key}={value} (limit {'>=' if key=='fps' else '<='} {limit})")
 if failed:
     raise SystemExit("Android performance budget exceeded: "+"; ".join(failed))

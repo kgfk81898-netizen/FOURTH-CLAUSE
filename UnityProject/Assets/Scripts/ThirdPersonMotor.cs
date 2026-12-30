@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace FourthClause
 {
@@ -15,7 +16,16 @@ namespace FourthClause
         private void Awake(){controller=GetComponent<CharacterController>();yaw=transform.eulerAngles.y;}
         private void Update()
         {
-            Vector2 input=new Vector2(Input.GetAxisRaw("Horizontal"),Input.GetAxisRaw("Vertical"));
+            Vector2 input=Vector2.zero;
+            var keyboard=Keyboard.current;
+            if(keyboard!=null)
+            {
+                if(keyboard.aKey.isPressed||keyboard.leftArrowKey.isPressed)input.x-=1;
+                if(keyboard.dKey.isPressed||keyboard.rightArrowKey.isPressed)input.x+=1;
+                if(keyboard.sKey.isPressed||keyboard.downArrowKey.isPressed)input.y-=1;
+                if(keyboard.wKey.isPressed||keyboard.upArrowKey.isPressed)input.y+=1;
+                sprint=keyboard.leftShiftKey.isPressed;
+            }
             if(input.sqrMagnitude<.01f)input=touchMove;
             input=Vector2.ClampMagnitude(input,1f);
             var forward=Quaternion.Euler(0,yaw,0)*Vector3.forward;
@@ -26,7 +36,7 @@ namespace FourthClause
                 var desired=Quaternion.LookRotation(move);
                 transform.rotation=Quaternion.Slerp(transform.rotation,desired,turnSpeed*Time.deltaTime);
             }
-            float speed=(sprint||Input.GetKey(KeyCode.LeftShift))?runSpeed:walkSpeed;
+            float speed=(sprint)?runSpeed:walkSpeed;
             if(controller.isGrounded&&verticalVelocity.y<0)verticalVelocity.y=-2f;
             verticalVelocity.y+=gravity*Time.deltaTime;
             controller.Move((move*speed+verticalVelocity)*Time.deltaTime);

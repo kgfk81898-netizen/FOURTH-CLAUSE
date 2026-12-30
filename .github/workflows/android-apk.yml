@@ -47,6 +47,7 @@ jobs:
           import { readFileSync } from 'node:fs';
           const source = readFileSync('src/main.js', 'utf8');
           const checks = [
+            ["mobileDevice declared before renderer", "const mobileDevice=matchMedia"],
             ["mobile antialias disabled", "antialias:!mobileDevice"],
             ["mobile low-power GPU preference", "powerPreference:mobileDevice?'low-power':'high-performance'"],
             ["mobile pixel ratio capped at 1.15", "mobileDevice?1.15:2"]

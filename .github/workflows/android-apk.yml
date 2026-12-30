@@ -278,8 +278,36 @@ jobs:
           disable-animations: true
           script: |
             set -euo pipefail
-            APK="android/app/build/outputs/apk/debug/app-debug.apk"
-            mkdir -p test-results/screenshots
+            # The emulator action may execute its script from a different working directory.
+            # Resolve the APK from the stable GitHub workspace path and fail with diagnostics
+            # before invoking adb if the build output is missing.
+            APK="$GITHUB_WORKSPACE/android/app/build/outputs/apk/debug/app-debug.apk"
+            echo "GitHub workspace: $GITHUB_WORKSPACE"
+            echo "APK candidate: $APK"
+            if [ ! -s "$APK" ]; then
+              echo "::error::Debug APK is missing or empty at the expected path."
+              echo "Available APK outputs:"
+              find "$GITHUB_WORKSPACE/android/app/build/outputs" -type f -name '*.apk' -print 2>/dev/null || true
+              exit 1
+            fi
+            file "$APK"
+            ls -lh "$APK"
+            mkdir -p "$GITHUB_WORKSPACE/test-results/screenshots"
+            cd "$GITHUB_WORKSPACE"
+            adb wait-for-device
+            for attempt in $(seq 1 60); do
+              BOOT="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+              if [ "$BOOT" = "1" ]; then
+                break
+              fi
+              sleep 2
+            done
+            if [ "${BOOT:-}" != "1" ]; then
+              echo "::error::Android emulator did not finish booting."
+              adb devices -l
+              exit 1
+            fi
+            adb devices -l
             adb install -r "$APK"
             adb shell am force-stop com.fourthclause.game || true
             adb shell monkey -p com.fourthclause.game 1

@@ -228,6 +228,36 @@ for(let z=-65;z<70;z+=8){tree(-14-Math.sin(z)*2,z);tree(14+Math.cos(z)*2,z)}
 function car(x,z,color){const body=mat(color,.45);box(2.1,.65,4.4,body,x,.75,z);box(1.65,.65,1.9,glass,x,1.35,z-.15);for(let dx of [-.8,.8])for(let dz of [-1.35,1.35]){let w=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,.18,12),dark);w.rotation.z=Math.PI/2;w.position.set(x+dx,.4,z+dz);scene.add(w)}}
 car(-2,-8,0x11191e);car(2,-15,0x222a30);car(-3,-23,0x343b40);
 
+
+// AMBIENT CITY LIFE — lightweight traffic and pedestrians on district streets.
+const traffic=[];
+function trafficVehicle(x,z,color,speed,direction=1){
+ const g=new THREE.Group(),bodyMat=mat(color,.42);
+ const body=new THREE.Mesh(new THREE.BoxGeometry(2.1,.72,4.4),bodyMat);body.position.y=.72;g.add(body);
+ const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.72,.66,2.05),glass);cabin.position.set(0,1.38,-.18);g.add(cabin);
+ for(const dx of [-.88,.88])for(const dz of [-1.42,1.42]){
+  const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,.18,10),dark);wheel.rotation.z=Math.PI/2;wheel.position.set(dx,.38,dz);g.add(wheel);
+ }
+ g.position.set(x,0,z);scene.add(g);traffic.push({group:g,speed,direction});
+}
+for(let lane=-2;lane<=2;lane++){
+ const x=lane*BLOCK_SPACING+((lane%2===0)?-3:3);
+ for(let n=0;n<3;n++)trafficVehicle(x,-190+n*145,(n+lane)%2===0?0x171f28:0x48535a,7+(n%2)*2,(lane%2===0)?1:-1);
+}
+const pedestrians=[];
+function pedestrian(x,z,phase,color){
+ const g=new THREE.Group(),skin=mat(0x936f58),coat=mat(color,.9),trousers=mat(0x202932);
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.19,.48,3,7),coat);torso.position.y=1.05;g.add(torso);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.145,10,8),skin);head.position.y=1.58;g.add(head);
+ for(const dx of [-.13,.13]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.065,.38,3,6),trousers);leg.position.set(dx,.42,0);g.add(leg)}
+ g.position.set(x,0,z);scene.add(g);pedestrians.push({group:g,phase,originX:x,originZ:z});
+}
+for(let i=0;i<22;i++){
+ const side=i%2===0?-1:1,block=Math.floor(i/2);
+ const x=block%2===0?side*10.5:side*(42+10.5),z=-190+block*34;
+ pedestrian(x,z,i*.7,[0x344b5b,0x5a4942,0x4a5548,0x55515f][i%4]);
+}
+
 // Jacob — the interceptor driver. Visual design follows the user's supplied
 // reference: young Black man, short dense high-top curls, broad brows, warm
 // dark-brown skin, rounded youthful face. This is a stylized prototype mesh;
@@ -315,9 +345,11 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest('#game'))e.preve
 document.querySelector('.pad').addEventListener('contextmenu',e=>e.preventDefault());
 document.querySelector('.pad').addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 $('#touchInteract').addEventListener('pointerdown',e=>{e.preventDefault();interact()});
-function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.05);last=now;if(started&&missionState==='active'){remaining=Math.max(0,remaining-dt);if(remaining<=0){finishMission(false)}let s=Math.floor(remaining);$('#clock').textContent=[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(v=>String(v).padStart(2,'0')).join(':');let f=(keys.KeyW||keys.ArrowUp||move.forward?1:0)-(keys.KeyS||keys.ArrowDown||move.back?1:0),r=(keys.KeyD||keys.ArrowRight||move.right?1:0)-(keys.KeyA||keys.ArrowLeft||move.left?1:0);let dir=new THREE.Vector3(r,0,-f);if(dir.lengthSq()>0){dir.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);player.position.addScaledVector(dir,dt*6);player.rotation.y=Math.atan2(-dir.x,-dir.z)}const nextX=THREE.MathUtils.clamp(player.position.x,-CITY_LIMIT,CITY_LIMIT),nextZ=THREE.MathUtils.clamp(player.position.z,-CITY_LIMIT,CITY_LIMIT);
+function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.05);last=now;if(started&&missionState==='active'){remaining=Math.max(0,remaining-dt);if(remaining<=0){finishMission(false)}let s=Math.floor(remaining);$('#clock').textContent=[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(v=>String(v).padStart(2,'0')).join(':');let f=(keys.KeyW||keys.ArrowUp||move.forward?1:0)-(keys.KeyS||keys.ArrowDown||move.back?1:0),r=(keys.KeyD||keys.ArrowRight||move.right?1:0)-(keys.KeyA||keys.ArrowLeft||move.left?1:0);const beforeX=player.position.x,beforeZ=player.position.z;let dir=new THREE.Vector3(r,0,-f);if(dir.lengthSq()>0){dir.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);player.position.addScaledVector(dir,dt*6);player.rotation.y=Math.atan2(-dir.x,-dir.z)}const nextX=THREE.MathUtils.clamp(player.position.x,-CITY_LIMIT,CITY_LIMIT),nextZ=THREE.MathUtils.clamp(player.position.z,-CITY_LIMIT,CITY_LIMIT);
  const blocked=cityObstacles.some(o=>nextX>.0+o.minX&&nextX<o.maxX&&nextZ>o.minZ&&nextZ<o.maxZ);
- if(!blocked){player.position.x=nextX;player.position.z=nextZ}else{notify('BUILDING ACCESS RESTRICTED');}
+ if(!blocked){player.position.x=nextX;player.position.z=nextZ}else{player.position.x=beforeX;player.position.z=beforeZ;}
+ traffic.forEach(v=>{v.group.position.z+=dt*v.speed*v.direction;if(v.group.position.z>235)v.group.position.z=-235;if(v.group.position.z< -235)v.group.position.z=235;});
+ pedestrians.forEach(p=>{p.group.position.z=p.originZ+Math.sin(now*.00035+p.phase)*3.5;p.group.position.x=p.originX+Math.sin(now*.00022+p.phase)*.8;});
  items.forEach(it=>{if(!it.found){it.group.rotation.y+=dt*.8;it.core.position.y=.9+Math.sin(now*.002)*.12}});if(extraction.visible){extraction.rotation.y+=dt*.35;if(player.position.distanceTo(extraction.position)<2.8){finishMission(true)}}}let target=new THREE.Vector3(player.position.x,1.5,player.position.z);let offset=new THREE.Vector3(0,3.1,7.2).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.lerp(target.clone().add(offset),.12);camera.lookAt(target.clone().add(new THREE.Vector3(0,.25,0)));renderer.render(scene,camera)}
 requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});

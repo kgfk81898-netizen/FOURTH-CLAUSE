@@ -18,7 +18,69 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),mat(0x18251f));grou
 const road=new THREE.Mesh(new THREE.PlaneGeometry(18,150),asphalt);road.rotation.x=-Math.PI/2;road.position.y=.025;road.receiveShadow=true;scene.add(road);
 for(let z=-65;z<70;z+=9){const line=new THREE.Mesh(new THREE.BoxGeometry(.16,.035,4.5),mat(0xc3b98d));line.position.set(0,.06,z);scene.add(line)}
 function box(w,h,d,material,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
-for(let side of [-1,1]){for(let i=0;i<9;i++){let z=-60+i*15;box(8,5+Math.random()*5,9,stone,side*17,3,z);for(let j=0;j<3;j++)box(.7,1.1,.08,glass,side*17-2+j*2,3,z+4.56);}}
+
+// WASHINGTON, D.C. EXPANSION — procedural city district around the parkway.
+// Landmark silhouettes and street proportions are interpretive game art, not a surveyed replica.
+function facadeBuilding(x,z,w,d,h,style=0){
+ const palette=[0x85847d,0x777b7b,0x99948a,0x666f73,0xaaa397];
+ const shell=mat(palette[style%palette.length],.9),trim=mat(0xb4ad9e,.82);
+ box(w,h,d,shell,x,h/2,z);
+ // Raised roofline, stone belt courses and a recessed entrance.
+ box(w+.35,.38,d+.35,trim,x,h+.12,z);
+ box(w+.2,.18,d+.2,trim,x,h*.72,z);
+ const cols=Math.max(2,Math.floor(w/1.7)),rows=Math.max(2,Math.floor((h-2)/1.65));
+ const winMat=new THREE.MeshStandardMaterial({color:0x263b49,metalness:.25,roughness:.32,emissive:0x101c25});
+ for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+  const wx=x-w/2+(col+.5)*w/cols, wy=1.45+row*1.55;
+  if(wy>h-1)continue;
+  box(.72,.92,.055,winMat,wx,wy,z+d/2+.035);
+  box(.72,.055,.07,trim,wx,wy-.49,z+d/2+.07);
+ }
+ // Side elevation windows make the block read as a complete building.
+ for(let row=0;row<rows;row++)for(let col=0;col<Math.max(2,Math.floor(d/2.2));col++){
+  const wz=z-d/2+(col+.5)*d/Math.max(2,Math.floor(d/2.2));
+  box(.055,.9,.72,winMat,x+w/2+.035,1.5+row*1.55,wz);
+ }
+ // Classical entry bay on selected civic buildings.
+ if(style===0||style===2){
+  box(w*.34,2.8,.18,trim,x,1.4,z+d/2+.13);
+  for(let q=-1;q<=1;q++)box(.22,2.65,.28,trim,x+q*w*.12,1.33,z+d/2+.3);
+  box(w*.42,.35,.5,trim,x,2.95,z+d/2+.25);
+ }
+}
+function streetLamp(x,z){
+ const pole=mat(0x202a30,.5),glow=new THREE.MeshStandardMaterial({color:0xd7bf88,emissive:0xb68a4d,emissiveIntensity:1.4});
+ const p=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,4.4,8),pole);p.position.set(x,2.2,z);scene.add(p);
+ const arm=new THREE.Mesh(new THREE.BoxGeometry(.9,.08,.08),pole);arm.position.set(x+.38,4.25,z);scene.add(arm);
+ const bulb=new THREE.Mesh(new THREE.SphereGeometry(.18,10,8),glow);bulb.position.set(x+.75,4.18,z);scene.add(bulb);
+ const light=new THREE.PointLight(0xd9bd89,.7,10,2);light.position.copy(bulb.position);scene.add(light);
+}
+function sidewalk(x,z,w,d){
+ const slab=new THREE.Mesh(new THREE.BoxGeometry(w,.22,d),concrete);slab.position.set(x,.11,z);slab.receiveShadow=true;scene.add(slab);
+}
+for(let side of [-1,1]){
+ sidewalk(side*12.2,0,5.8,150);
+ for(let i=0;i<5;i++){
+  const z=-52+i*26;
+  facadeBuilding(side*(25+((i%2)*2)),z,15,18,12+(i%3)*4,(i+side+5)%4);
+  facadeBuilding(side*43,z+12,13,15,18+(i%2)*5,(i+2)%5);
+  facadeBuilding(side*60,z-5,17,22,24+(i%3)*6,(i+1)%5);
+ }
+}
+for(let z=-65;z<=65;z+=22){
+ const cross=new THREE.Mesh(new THREE.PlaneGeometry(120,7),asphalt);cross.rotation.x=-Math.PI/2;cross.position.set(0,.035,z);cross.receiveShadow=true;scene.add(cross);
+ for(let x=-8;x<=8;x+=2.2){const stripe=new THREE.Mesh(new THREE.BoxGeometry(1.35,.035,5.5),mat(0xb9b9b2));stripe.position.set(x,.075,z);scene.add(stripe)}
+ for(const side of [-1,1])streetLamp(side*12.8,z+5);
+}
+for(let z=-62;z<=62;z+=16){streetLamp(-12.8,z);streetLamp(12.8,z)}
+// A distant neoclassical civic landmark gives the skyline a recognizable D.C. character.
+const civic=new THREE.Group();scene.add(civic);civic.position.set(0,0,-78);
+const podium=new THREE.Mesh(new THREE.BoxGeometry(25,4,18),mat(0xaaa395));podium.position.y=2;civic.add(podium);
+const hall=new THREE.Mesh(new THREE.CylinderGeometry(8,8,8,20),mat(0x9c978b));hall.position.y=8;civic.add(hall);
+const dome=new THREE.Mesh(new THREE.SphereGeometry(8,20,12,0,Math.PI*2,0,Math.PI/2),mat(0x777d7b));dome.position.y=12;civic.add(dome);
+for(let i=0;i<16;i++){const a=i*Math.PI/8;const col=new THREE.Mesh(new THREE.CylinderGeometry(.24,.3,6,8),mat(0xd0c8b8));col.position.set(Math.cos(a)*8.1,7,Math.sin(a)*8.1);civic.add(col)}
+const spire=new THREE.Mesh(new THREE.CylinderGeometry(.18,.32,3,8),mat(0xaaa395));spire.position.y=18.5;civic.add(spire);
+
 function tree(x,z){let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.25,2.6,7),mat(0x49382a));trunk.position.set(x,1.3,z);scene.add(trunk);let crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.6,1),mat(0x263c32));crown.position.set(x,3.5,z);crown.scale.set(1,1.25,1);crown.castShadow=true;scene.add(crown)}
 for(let z=-65;z<70;z+=8){tree(-14-Math.sin(z)*2,z);tree(14+Math.cos(z)*2,z)}
 // Parked convoy vehicles: environmental landmarks, not combat targets.
@@ -84,6 +146,6 @@ renderer.domElement.addEventListener('click',()=>{if(started&&innerWidth>800&&do
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas){yaw-=e.movementX*.002;pitch=Math.max(-.65,Math.min(.35,pitch-e.movementY*.0015))}});
 document.querySelectorAll('[data-move]').forEach(b=>{let k=b.dataset.move;const on=e=>{e.preventDefault();move[k]=1};const off=e=>{e.preventDefault();move[k]=0};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off)});
 $('#touchInteract').addEventListener('pointerdown',e=>{e.preventDefault();interact()});
-function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.05);last=now;if(started&&missionState==='active'){remaining=Math.max(0,remaining-dt);if(remaining<=0){finishMission(false)}let s=Math.floor(remaining);$('#clock').textContent=[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(v=>String(v).padStart(2,'0')).join(':');let f=(keys.KeyW||keys.ArrowUp||move.forward?1:0)-(keys.KeyS||keys.ArrowDown||move.back?1:0),r=(keys.KeyD||keys.ArrowRight||move.right?1:0)-(keys.KeyA||keys.ArrowLeft||move.left?1:0);let dir=new THREE.Vector3(r,0,-f);if(dir.lengthSq()>0){dir.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);player.position.addScaledVector(dir,dt*6);player.rotation.y=Math.atan2(-dir.x,-dir.z)}player.position.x=THREE.MathUtils.clamp(player.position.x,-8,8);player.position.z=THREE.MathUtils.clamp(player.position.z,-55,15);items.forEach(it=>{if(!it.found){it.group.rotation.y+=dt*.8;it.core.position.y=.9+Math.sin(now*.002)*.12}});if(extraction.visible){extraction.rotation.y+=dt*.35;if(player.position.distanceTo(extraction.position)<2.8){finishMission(true)}}}let target=new THREE.Vector3(player.position.x,1.5,player.position.z);let offset=new THREE.Vector3(0,3.1,7.2).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.lerp(target.clone().add(offset),.12);camera.lookAt(target.clone().add(new THREE.Vector3(0,.25,0)));renderer.render(scene,camera)}
+function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.05);last=now;if(started&&missionState==='active'){remaining=Math.max(0,remaining-dt);if(remaining<=0){finishMission(false)}let s=Math.floor(remaining);$('#clock').textContent=[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(v=>String(v).padStart(2,'0')).join(':');let f=(keys.KeyW||keys.ArrowUp||move.forward?1:0)-(keys.KeyS||keys.ArrowDown||move.back?1:0),r=(keys.KeyD||keys.ArrowRight||move.right?1:0)-(keys.KeyA||keys.ArrowLeft||move.left?1:0);let dir=new THREE.Vector3(r,0,-f);if(dir.lengthSq()>0){dir.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);player.position.addScaledVector(dir,dt*6);player.rotation.y=Math.atan2(-dir.x,-dir.z)}player.position.x=THREE.MathUtils.clamp(player.position.x,-66,66);player.position.z=THREE.MathUtils.clamp(player.position.z,-68,68);items.forEach(it=>{if(!it.found){it.group.rotation.y+=dt*.8;it.core.position.y=.9+Math.sin(now*.002)*.12}});if(extraction.visible){extraction.rotation.y+=dt*.35;if(player.position.distanceTo(extraction.position)<2.8){finishMission(true)}}}let target=new THREE.Vector3(player.position.x,1.5,player.position.z);let offset=new THREE.Vector3(0,3.1,7.2).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.lerp(target.clone().add(offset),.12);camera.lookAt(target.clone().add(new THREE.Vector3(0,.25,0)));renderer.render(scene,camera)}
 requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});

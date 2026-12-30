@@ -72,6 +72,6 @@ report += [f"- Passed: {len(passed)}", f"- Errors: {len(errors)}", ""]
 report += ["## Passed checks"] + [f"- {item}" for item in passed] + [""]
 report += ["## Errors"] + ([f"- {item}" for item in errors] if errors else ["- None"]) + [""]
 report += ["## Scope", "These checks validate project structure and references only. They do not compile C# or prove the scene runs in Unity."]
-Path("unity-structural-report.md").write_text("\\n".join(report) + "\\n", encoding="utf-8")
-print("\\n".join(report))
+Path("unity-structural-report.md").write_text("\n".join(report) + "\\n", encoding="utf-8")
+print("\n".join(report))
 sys.exit(1 if errors else 0)

@@ -1,0 +1,31 @@
+name: FOURTH CLAUSE parallel production floor
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "One bounded production task for all departments (Part One only)"
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  parallel-production:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run 16 specialist employees in parallel
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: gpt-4.1-mini
+          TEAM_TASK: ${{ inputs.task }}
+        run: python tools/parallel_production_floor.py
+      - name: Upload production floor report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fourth-clause-parallel-production
+          path: production/floor/parallel-production-report.md
+          if-no-files-found: warn

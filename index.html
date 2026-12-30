@@ -46,36 +46,37 @@
   <script>
     (function(){
       var box=document.getElementById('bootError');
-      var text=document.getElementById('bootErrorText');
-      function showBootError(message){
-        if(box&&text){text.textContent=message;box.style.display='block';}
-      }
-      function describeError(e){
-        var parts=[];
-        if(e&&e.message)parts.push(e.message);
-        if(e&&e.filename)parts.push('File: '+e.filename);
-        if(e&&e.lineno)parts.push('Line: '+e.lineno+(e.colno?':'+e.colno:''));
-        if(e&&e.error&&e.error.stack)parts.push(e.error.stack);
-        return parts.join(' | ')||'Unknown JavaScript error';
+      var output=document.getElementById('bootErrorText');
+      var lines=[];
+      function show(title,detail){
+        if(!box||!output)return;
+        var row=title+(detail?'\\n'+detail:'');
+        lines.push(row);
+        output.style.whiteSpace='pre-wrap';
+        output.textContent=lines.slice(-8).join('\\n\\n');
+        box.style.display='block';
       }
       window.addEventListener('error',function(e){
-        showBootError('GAME STARTUP ERROR — '+describeError(e));
-      });
+        var detail=(e.message||'Unknown error')+
+          (e.filename?'\\nFile: '+e.filename:'')+
+          (Number.isFinite(e.lineno)?'\\nLine: '+e.lineno:'')+
+          (Number.isFinite(e.colno)?'\\nColumn: '+e.colno:'');
+        show('JavaScript / resource error',detail);
+      },true);
       window.addEventListener('unhandledrejection',function(e){
         var reason=e.reason;
-        showBootError('PROMISE ERROR — '+(reason&&reason.stack?reason.stack:String(reason||'Unknown rejection')));
+        var detail=reason&&reason.stack?reason.stack:String(reason||'Unknown rejection');
+        show('Unhandled promise rejection',detail);
       });
-      window.addEventListener('load',function(){
-        var script=document.querySelector('script[type="module"][src]');
-        if(script){
-          script.addEventListener('error',function(){
-            showBootError('MODULE LOAD ERROR — '+script.src+' could not be loaded. Check the deployed module path and server response.');
-          });
-        }
-      });
+      var moduleScript=document.querySelector('script[type="module"][src]');
+      if(moduleScript){
+        moduleScript.addEventListener('error',function(){
+          show('Game module failed to load','URL: '+moduleScript.src+'\\nCheck that src/main.js and vendor/three.module.js are published and accessible.');
+        });
+      }
       setTimeout(function(){
         if(!window.__FOURTH_CLAUSE_READY__){
-          showBootError('STARTUP TIMEOUT — main.js did not set the ready flag. Check whether the module request succeeded and whether WebGL initialization threw an error.');
+          show('Startup timeout','The game did not reach its ready marker within 24 seconds. The details above should identify any script or module failure.');
         }
       },24000);
     })();

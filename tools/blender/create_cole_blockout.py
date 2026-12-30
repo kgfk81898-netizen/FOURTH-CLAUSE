@@ -88,6 +88,13 @@ capsule("Cole_Jacket_Zip", (0, -0.132, 1.08), (0, -0.132, 1.48), 0.012, shirt)
 uv("Cole_Left_Chest_Pocket", (-0.105, -0.128, 1.34), (0.055, 0.012, 0.055), jacket)
 uv("Cole_Right_Chest_Pocket", (0.105, -0.128, 1.34), (0.055, 0.012, 0.055), jacket)
 
+# Neutral studio floor and preview lighting.
+floor_mat = material("Preview_Floor", (0.12, 0.14, 0.16))
+bpy.ops.mesh.primitive_plane_add(size=8, location=(0, 0, -0.015))
+floor = bpy.context.object
+floor.name = "Preview_Ground"
+floor.data.materials.append(floor_mat)
+
 # Origin at ground, neutral pose, no rig/animation yet.
 bpy.ops.object.select_all(action='SELECT')
 bpy.context.view_layer.objects.active = bpy.context.selected_objects[0]
@@ -97,4 +104,35 @@ bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
 
 out = os.environ.get("OUTPUT_GLB", "ColeMercer_Blockout.glb")
 bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_apply=True)
-print(f"EXPORTED {out}")
+
+# Render a simple evidence image so reviewers can inspect the blockout quickly.
+bpy.ops.object.camera_add(location=(3.2, -5.2, 2.45))
+camera = bpy.context.object
+camera.name = "Cole_Blockout_Preview_Camera"
+target = Vector((0, 0, 0.92))
+camera.rotation_euler = (target - camera.location).to_track_quat('-Z', 'Y').to_euler()
+camera.data.lens = 55
+scene = bpy.context.scene
+scene.camera = camera
+for name, location, energy, size in [
+    ("Key", (2.5, -3.0, 4.0), 850, 4.0),
+    ("Fill", (-3.0, -1.0, 2.6), 500, 3.0),
+    ("Rim", (0.0, 2.5, 3.2), 1000, 2.5),
+]:
+    bpy.ops.object.light_add(type='AREA', location=location)
+    light = bpy.context.object
+    light.name = "Preview_" + name
+    light.data.energy = energy
+    light.data.shape = 'DISK'
+    light.data.size = size
+    light.rotation_euler = (Vector((0, 0, 1.0)) - light.location).to_track_quat('-Z', 'Y').to_euler()
+
+scene.render.engine = 'BLENDER_EEVEE_NEXT'
+scene.render.resolution_x = 900
+scene.render.resolution_y = 900
+scene.render.resolution_percentage = 100
+scene.render.image_settings.file_format = 'PNG'
+scene.render.filepath = os.environ.get("PREVIEW_PNG", "ColeMercer_Blockout_Preview.png")
+scene.world.color = (0.08, 0.08, 0.08)
+bpy.ops.render.render(write_still=True)
+print(f"EXPORTED {out} and preview {scene.render.filepath}")

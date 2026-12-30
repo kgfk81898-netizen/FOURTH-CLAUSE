@@ -224,24 +224,24 @@ function gridStreetName(name,x,z,rotation=0){
 }
 // STREET-LEVEL ENVIRONMENT PASS: planted verges, street furniture and pedestrian details.
 const urbanPropMaterials={metal:mat(0x30383a,.55),stone:mat(0x77766e,.92),wood:mat(0x594735,.88),green:mat(0x294735,.95),bin:mat(0x344b4b,.72)};
-function streetBench(x,z,rot=0){
+function streetBenchLegacy(x,z,rot=0){
  const g=new THREE.Group();
  const seat=new THREE.Mesh(new THREE.BoxGeometry(1.65,.12,.48),urbanPropMaterials.wood);seat.position.y=.58;g.add(seat);
  const back=new THREE.Mesh(new THREE.BoxGeometry(1.65,.48,.1),urbanPropMaterials.wood);back.position.set(0,.91,-.19);g.add(back);
  for(const xx of [-.62,.62]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.1,.55,.38),urbanPropMaterials.metal);leg.position.set(xx,.28,0);g.add(leg)}
  g.position.set(x,0,z);g.rotation.y=rot;scene.add(g);
 }
-function streetBin(x,z){
+function streetBinLegacy(x,z){
  const body=new THREE.Mesh(new THREE.CylinderGeometry(.32,.28,.85,12),urbanPropMaterials.bin);body.position.set(x,.43,z);scene.add(body);
  const lid=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.1,12),urbanPropMaterials.metal);lid.position.set(x,.9,z);scene.add(lid);
 }
-function planter(x,z,w=2.2,d=1.15){
+function planterLegacy(x,z,w=2.2,d=1.15){
  const g=new THREE.Group(),box=new THREE.Mesh(new THREE.BoxGeometry(w,.48,d),urbanPropMaterials.stone);box.position.y=.24;g.add(box);
  const soil=new THREE.Mesh(new THREE.BoxGeometry(w-.16,.08,d-.16),mat(0x332b21));soil.position.y=.5;g.add(soil);
  for(let i=0;i<3;i++){const shrub=new THREE.Mesh(new THREE.IcosahedronGeometry(.38,1),urbanPropMaterials.green);shrub.position.set(-w*.28+i*w*.28,.82,(i%2-.5)*.18);shrub.scale.set(1,.8,1);g.add(shrub)}
  g.position.set(x,0,z);scene.add(g);
 }
-function bollard(x,z){const b=new THREE.Mesh(new THREE.CylinderGeometry(.11,.14,.78,10),urbanPropMaterials.metal);b.position.set(x,.39,z);scene.add(b);const cap=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),mat(0x9b9b8a));cap.position.set(x,.79,z);scene.add(cap)}
+function bollardLegacy(x,z){const b=new THREE.Mesh(new THREE.CylinderGeometry(.11,.14,.78,10),urbanPropMaterials.metal);b.position.set(x,.39,z);scene.add(b);const cap=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),mat(0x9b9b8a));cap.position.set(x,.79,z);scene.add(cap)}
 for(let side of [-1,1]){
  for(let z=-190;z<=190;z+=38){
   const x=side*(10.2+(Math.floor((z+190)/38)%2)*.65);

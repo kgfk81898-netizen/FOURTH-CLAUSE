@@ -38,10 +38,11 @@ const vehicleLampGeometry=new THREE.BoxGeometry(.34,.15,.055);
 const vehicleBodyGeometry=new THREE.BoxGeometry(2.1,.72,4.4);
 const vehicleCabinGeometry=new THREE.BoxGeometry(1.72,.66,2.05);
 const vehicleWheelGeometry=new THREE.CylinderGeometry(.32,.32,.18,12);
-function addVehicleLamps(group){
+function addVehicleLamps(group,withBeams=false){
  for(const x of [-.66,.66]){
   const front=new THREE.Mesh(vehicleLampGeometry,headlampMaterial);front.position.set(x,.91,-2.215);group.add(front);
   const rear=new THREE.Mesh(vehicleLampGeometry,tailLampMaterial);rear.position.set(x,.91,2.215);group.add(rear);
+  if(withBeams){const beam=new THREE.SpotLight(0xffedc4,34,28,Math.PI/7,.55,1.35);beam.position.set(x,.88,-2.18);beam.target.position.set(x,.25,-15);group.add(beam,beam.target);const glow=new THREE.PointLight(0xffd99b,1.8,7,2);glow.position.set(x,.88,-2.2);group.add(glow)}
  }
 }
 const envMaterials={
@@ -688,7 +689,7 @@ function createVehicle(x,z,color){
  const g=new THREE.Group(),bodyMat=mat(color,.42);
  const body=new THREE.Mesh(vehicleBodyGeometry,bodyMat);body.position.y=.72;g.add(body);
  const cabin=new THREE.Mesh(vehicleCabinGeometry,glass);cabin.position.set(0,1.38,-.18);g.add(cabin);
- addVehicleLamps(g);
+ addVehicleLamps(g,color===0x171f28&&Math.abs(z+45)<.1);
  for(const dx of [-.88,.88])for(const dz of [-1.42,1.42]){
   const wheel=new THREE.Mesh(vehicleWheelGeometry,dark);wheel.rotation.z=Math.PI/2;wheel.position.set(dx,.38,dz);g.add(wheel);
  }
@@ -829,32 +830,24 @@ for(let i=0;i<22;i++){
 // dark-brown skin, rounded youthful face. This is a stylized prototype mesh;
 // replace with a fully rigged scanned/artist-made model in the character pass.
 function createJacob(){
- const g=new THREE.Group();
- const skin=mat(0x754a36,.92), jacket=mat(0x171e25,.88), hair=mat(0x171512,.98);
- const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.39,.78,5,10),jacket);
- torso.position.y=1.12;g.add(torso);
- const neck=new THREE.Mesh(new THREE.CylinderGeometry(.12,.14,.2,10),skin);
- neck.position.y=1.68;g.add(neck);
- const face=new THREE.Mesh(new THREE.SphereGeometry(.285,20,16),skin);
- face.scale.set(.94,1.08,.9);face.position.y=1.98;g.add(face);
- const curls=new THREE.Mesh(new THREE.SphereGeometry(.31,18,14),hair);
- curls.scale.set(1.02,.72,.98);curls.position.set(0,2.22,-.015);g.add(curls);
- // Subtle brows and eyes keep the face readable at gameplay camera distance.
- for(const x of [-.105,.105]){
-  const brow=new THREE.Mesh(new THREE.BoxGeometry(.085,.025,.035),hair);
-  brow.position.set(x,2.055,.247);g.add(brow);
-  const eye=new THREE.Mesh(new THREE.SphereGeometry(.026,8,8),mat(0x171312));
-  eye.position.set(x,2.005,.265);g.add(eye);
+ const g=new THREE.Group(),skin=mat(0x754a36,.92),jacket=mat(0x171e25,.88),hair=mat(0x171512,.98),trousers=mat(0x101820,.9),armor=mat(0x30383d,.72);
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.72,5,10),jacket);torso.position.y=1.18;g.add(torso);
+ const vest=new THREE.Mesh(new THREE.BoxGeometry(.66,.72,.34),armor);vest.position.set(0,1.2,.04);g.add(vest);
+ const neck=new THREE.Mesh(new THREE.CylinderGeometry(.12,.14,.2,10),skin);neck.position.y=1.68;g.add(neck);
+ const face=new THREE.Mesh(new THREE.SphereGeometry(.285,20,16),skin);face.scale.set(.94,1.08,.9);face.position.y=1.98;g.add(face);
+ const curls=new THREE.Mesh(new THREE.SphereGeometry(.31,18,14),hair);curls.scale.set(1.02,.72,.98);curls.position.set(0,2.22,-.015);g.add(curls);
+ for(const x of [-.105,.105]){const brow=new THREE.Mesh(new THREE.BoxGeometry(.085,.025,.035),hair);brow.position.set(x,2.055,.247);g.add(brow);const eye=new THREE.Mesh(new THREE.SphereGeometry(.026,8,8),mat(0x171312));eye.position.set(x,2.005,.265);g.add(eye)}
+ const belt=new THREE.Mesh(new THREE.BoxGeometry(.76,.12,.4),mat(0x080d12,.8));belt.position.y=.76;g.add(belt);
+ for(const side of [-1,1]){
+  const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),armor);shoulder.position.set(side*.38,1.48,0);g.add(shoulder);
+  const upperArm=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.32,4,8),jacket);upperArm.position.set(side*.42,1.28,0);upperArm.rotation.z=side*.18;g.add(upperArm);
+  const forearm=new THREE.Mesh(new THREE.CapsuleGeometry(.085,.3,4,8),jacket);forearm.position.set(side*.46,.98,.02);forearm.rotation.z=side*.12;g.add(forearm);
+  const glove=new THREE.Mesh(new THREE.SphereGeometry(.09,8,6),trousers);glove.position.set(side*.47,.78,.04);g.add(glove);
+  const thigh=new THREE.Mesh(new THREE.CapsuleGeometry(.12,.34,4,8),trousers);thigh.position.set(side*.18,.55,0);g.add(thigh);
+  const shin=new THREE.Mesh(new THREE.CapsuleGeometry(.095,.3,4,8),trousers);shin.position.set(side*.18,.26,.01);g.add(shin);
+  const boot=new THREE.Mesh(new THREE.BoxGeometry(.2,.16,.36),trousers);boot.position.set(side*.18,.1,-.055);g.add(boot);
  }
- for(const x of [-.2,.2]){
-  const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.55,4,8),jacket);
-  arm.position.set(x,1.13,0);arm.rotation.z=x<0?-.12:.12;g.add(arm);
-  const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.115,.62,4,8),dark);
-  leg.position.set(x*.58,.43,0);g.add(leg);
- }
- g.position.set(3.8,0,-21.4);g.rotation.y=-.35;
- g.traverse(o=>{if(o.isMesh)o.castShadow=true});
- scene.add(g);return g;
+ g.position.set(3.8,0,-21.4);g.rotation.y=-.35;g.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(g);return g;
 }
 const jacob=createJacob();
 const player=new THREE.Group();scene.add(player);

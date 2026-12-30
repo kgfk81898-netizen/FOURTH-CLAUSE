@@ -776,7 +776,16 @@ function advanceExtractionScene(){
  $('#sceneProgress').textContent=String(extractionBeat+1).padStart(2,'0')+' / 04';
 }
 function finishMission(success){if(missionState!=='active')return;missionState=success?'complete':'failed';saveGame();started=false;$('#endTitle').textContent=success?'OPERATION COMPLETE':'WINDOW EXPIRED';$('#endCopy').textContent=success?'Cole reached the extraction point. The evidence is secured, but the authorization trail points deeper inside the continuity system.':'The statutory window expired before Cole could complete the operation.';$('#end').classList.add('visible');$('#nextChapterButton').style.display=success?'inline-flex':'none';}
-const restored=loadGame();$('#begin').textContent=restored?'RESUME OPERATION':'ENTER OPERATION';$('#begin').addEventListener('click',()=>{started=true;$('#start').style.display='none';if(innerWidth>800)renderer.domElement.requestPointerLock?.();notify(restored?'SAVE RESTORED':'OPERATION STARTED')});
+async function requestLandscapeMode(){
+ // Mobile browsers require a user gesture before fullscreen/orientation locking.
+ try{if(document.documentElement.requestFullscreen&&!document.fullscreenElement)await document.documentElement.requestFullscreen({navigationUI:'hide'})}catch(e){console.info('Fullscreen unavailable; continuing in browser.',e)}
+ try{if(screen.orientation?.lock)await screen.orientation.lock('landscape')}catch(e){console.info('Landscape lock unavailable; rotate device manually.',e)}
+}
+const restored=loadGame();$('#begin').textContent=restored?'RESUME OPERATION':'ENTER OPERATION';$('#begin').addEventListener('click',async()=>{
+ await requestLandscapeMode();started=true;$('#start').style.display='none';
+ if(innerWidth>800)renderer.domElement.requestPointerLock?.();
+ notify(restored?'SAVE RESTORED':'OPERATION STARTED')
+});
 $('#sceneContinue').addEventListener('click',advanceExtractionScene);
 $('#nextChapterButton').addEventListener('click',()=>{$('#end').classList.remove('visible');$('#chapterBriefing').classList.add('visible')});
 $('#closeBriefing').addEventListener('click',()=>$('#chapterBriefing').classList.remove('visible'));

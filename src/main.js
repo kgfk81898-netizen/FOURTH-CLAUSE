@@ -473,7 +473,7 @@ function districtMarker(label,x,z,color=0xd0a45a){
  ctx.strokeStyle='#c69a50';ctx.lineWidth=4;ctx.strokeRect(3,3,506,122);
  ctx.fillStyle='#f0dfbd';ctx.font='bold 34px Arial';ctx.textAlign='center';ctx.fillText(label,256,78);
  const tex=new THREE.CanvasTexture(c);const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:true,depthWrite:false}));
- sprite.position.set(x,12,z);sprite.scale.set(24,6,1);scene.add(sprite);
+ sprite.position.set(x,24,z);sprite.scale.set(16,4,1);scene.add(sprite);
  const beacon=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,10,8),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.5}));
  beacon.position.set(x,5,z);scene.add(beacon);
 }
@@ -494,7 +494,7 @@ function landmarkBlock(name,x,z,w,d,h,color=0xbab2a3){
  const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color,.85));body.position.y=1.2+h/2;body.castShadow=true;body.receiveShadow=true;g.add(body);
  const roof=new THREE.Mesh(new THREE.BoxGeometry(w+1,.8,d+1),mat(0x77736a));roof.position.y=1.6+h;g.add(roof);
  const label=document.createElement('canvas');label.width=512;label.height=96;const cx=label.getContext('2d');cx.fillStyle='#101820';cx.fillRect(0,0,512,96);cx.fillStyle='#e7d3aa';cx.font='bold 30px Arial';cx.textAlign='center';cx.fillText(name,256,60);
- const sign=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(label),depthTest:false}));sign.position.set(0,h+8,0);sign.scale.set(25,4.7,1);g.add(sign);
+ const sign=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(label),transparent:true,depthTest:true,depthWrite:false}));sign.position.set(0,h+3.1,0);sign.scale.set(15,2.8,1);g.add(sign);
  cityObstacles.push({minX:x-w/2-3,maxX:x+w/2+3,minZ:z-d/2-3,maxZ:z+d/2+3});
  return g;
 }

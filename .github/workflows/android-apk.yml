@@ -273,6 +273,14 @@ jobs:
             adb exec-out screencap -p > test-results/screenshots/02-after-start.png
             # Capture Android process memory and frame-pacing diagnostics for this build.
             adb shell dumpsys meminfo com.fourthclause.game > test-results/android-memory.txt
+            # WebView content runs in an isolated renderer process on modern Android.
+            adb shell dumpsys activity processes com.fourthclause.game > test-results/android-activity-processes.txt || true
+            adb shell ps -A > test-results/android-process-list.txt
+            grep -iE 'webview.*sandboxed_process|sandboxed_process.*webview' test-results/android-process-list.txt > test-results/webview-renderer-processes.txt || true
+            RENDERER_PIDS="$(sed -nE 's/.*ProcessRecord\{[^ ]* ([0-9]+):.*SandboxedProcessService.*/\1/p' test-results/android-activity-processes.txt | sort -u)"
+            for PID in $RENDERER_PIDS; do
+              adb shell dumpsys meminfo "$PID" > "test-results/webview-renderer-memory-$PID.txt" || true
+            done
             adb shell dumpsys gfxinfo com.fourthclause.game framestats > test-results/android-frame-stats.txt
             adb shell getprop ro.build.version.release > test-results/android-version.txt
             adb shell getprop ro.build.version.sdk >> test-results/android-version.txt

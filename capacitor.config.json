@@ -1,0 +1,10 @@
+{
+  "appId": "com.fourthclause.game",
+  "appName": "FOURTH CLAUSE",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "backgroundColor": "#080d13",
+    "allowMixedContent": false
+  }
+}

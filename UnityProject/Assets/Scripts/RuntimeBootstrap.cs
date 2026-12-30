@@ -10,6 +10,7 @@ namespace FourthClause
         [SerializeField] private float blockSpacing = 42f;
         [SerializeField] private Material roadMaterial, sidewalkMaterial, facadeMaterial, glassMaterial;
         [SerializeField] private Material entranceMaterial;
+        [SerializeField] private Material streetFurnitureMaterial;
 
         private void Start()
         {
@@ -46,6 +47,7 @@ namespace FourthClause
             facadeMaterial ??= MakeMaterial("Warm stone", new Color(.42f,.39f,.34f), .05f, .82f);
             glassMaterial ??= MakeMaterial("Blue glass", new Color(.055f,.12f,.16f), .72f, .2f);
             entranceMaterial ??= MakeMaterial("Dark entrance metal", new Color(.055f,.065f,.07f), .28f, .48f);
+            streetFurnitureMaterial ??= MakeMaterial("Street furniture charcoal", new Color(.12f,.14f,.15f), .32f, .58f);
             int half = blockCount / 2;
             float extent = blockCount * blockSpacing;
             var ground=CreatePrimitive("City ground", PrimitiveType.Cube, new Vector3(0,-.8f,0), new Vector3(extent*2,.8f,extent*2), new Color(.16f,.19f,.17f));
@@ -59,6 +61,7 @@ namespace FourthClause
                 eastWest.isStatic=true;
             }
             CreateRoadMarkings(extent);
+            CreateStreetLights(extent);
             for(int x=-half;x<half;x++)
             for(int z=-half;z<half;z++)
                 BuildBlock((x+.5f)*blockSpacing,(z+.5f)*blockSpacing,blockSpacing-15f);
@@ -120,6 +123,38 @@ namespace FourthClause
             renderer.sharedMaterial=MakeMaterial("Road paint",new Color(.77f,.76f,.69f),0,.6f);
             markings.isStatic=true;
         }
+        private void CreateStreetLights(float extent)
+        {
+            int half=blockCount/2;
+            for(int i=-half;i<=half;i++)
+            {
+                float p=i*blockSpacing;
+                AddStreetLight(new Vector3(p+4.8f,.0f,-extent+8f),Quaternion.Euler(0,0,0));
+                AddStreetLight(new Vector3(p-4.8f,.0f,extent-8f),Quaternion.Euler(0,180f,0));
+                AddStreetLight(new Vector3(-extent+8f,.0f,p-4.8f),Quaternion.Euler(0,90f,0));
+                AddStreetLight(new Vector3(extent-8f,.0f,p+4.8f),Quaternion.Euler(0,-90f,0));
+            }
+        }
+
+        private void AddStreetLight(Vector3 basePosition,Quaternion rotation)
+        {
+            var pole=CreatePrimitive("Street light pole",PrimitiveType.Cylinder,
+                basePosition+new Vector3(0,3.1f,0),new Vector3(.11f,3.1f,.11f),streetFurnitureMaterial);
+            pole.isStatic=true;
+
+            var arm=CreatePrimitive("Street light arm",PrimitiveType.Cube,
+                basePosition+rotation*new Vector3(.0f,5.95f,.55f),
+                new Vector3(.12f,.12f,1.2f),streetFurnitureMaterial);
+            arm.transform.rotation=rotation;
+            arm.isStatic=true;
+
+            var lamp=CreatePrimitive("Street light head",PrimitiveType.Cube,
+                basePosition+rotation*new Vector3(0,5.85f,1.05f),
+                new Vector3(.38f,.16f,.62f),streetFurnitureMaterial);
+            lamp.transform.rotation=rotation;
+            lamp.isStatic=true;
+        }
+
         private void BuildBlock(float x,float z,float size)
         {
             var sidewalk=CreatePrimitive("Sidewalk block",PrimitiveType.Cube,new Vector3(x,.13f,z),new Vector3(size,.28f,size),sidewalkMaterial);

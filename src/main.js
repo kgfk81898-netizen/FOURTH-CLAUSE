@@ -32,6 +32,15 @@ document.addEventListener('visibilitychange',()=>{
 scene.add(new THREE.HemisphereLight(0x52677d,0x101710,.42));
 const moon=new THREE.DirectionalLight(0x9aabc0,.48);moon.position.set(-25,40,15);moon.castShadow=true;scene.add(moon);
 const mat=(color,roughness=.85)=>new THREE.MeshStandardMaterial({color,roughness});
+const headlampMaterial=new THREE.MeshBasicMaterial({color:0xfff0c8});
+const tailLampMaterial=new THREE.MeshBasicMaterial({color:0xff3024});
+const vehicleLampGeometry=new THREE.BoxGeometry(.34,.15,.055);
+function addVehicleLamps(group){
+ for(const x of [-.66,.66]){
+  const front=new THREE.Mesh(vehicleLampGeometry,headlampMaterial);front.position.set(x,.91,-2.215);group.add(front);
+  const rear=new THREE.Mesh(vehicleLampGeometry,tailLampMaterial);rear.position.set(x,.91,2.215);group.add(rear);
+ }
+}
 const envMaterials={
  curb:mat(0x9b9a91,.94),metal:mat(0x303b3e,.55),wood:mat(0x594333,.86),
  grass:mat(0x39583d,.98),leaf:mat(0x536b48,.96),stone:mat(0xb7ad9a,.88),
@@ -657,6 +666,7 @@ function createVehicle(x,z,color){
  const g=new THREE.Group(),bodyMat=mat(color,.42);
  const body=new THREE.Mesh(new THREE.BoxGeometry(2.1,.72,4.4),bodyMat);body.position.y=.72;g.add(body);
  const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.72,.66,2.05),glass);cabin.position.set(0,1.38,-.18);g.add(cabin);
+ addVehicleLamps(g);
  for(const dx of [-.88,.88])for(const dz of [-1.42,1.42]){
   const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,.18,12),dark);wheel.rotation.z=Math.PI/2;wheel.position.set(dx,.38,dz);g.add(wheel);
  }
@@ -768,6 +778,7 @@ function trafficVehicle(x,z,color,speed,direction=1){
  const g=new THREE.Group(),bodyMat=mat(color,.42);
  const body=new THREE.Mesh(new THREE.BoxGeometry(2.1,.72,4.4),bodyMat);body.position.y=.72;g.add(body);
  const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.72,.66,2.05),glass);cabin.position.set(0,1.38,-.18);g.add(cabin);
+ addVehicleLamps(g);
  for(const dx of [-.88,.88])for(const dz of [-1.42,1.42]){
   const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,.18,10),dark);wheel.rotation.z=Math.PI/2;wheel.position.set(dx,.38,dz);g.add(wheel);
  }
@@ -1034,7 +1045,8 @@ function resetJoystick(){joystickPointer=null;move.forward=move.back=move.left=m
 function updateJoystick(e){const r=joystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,limit=r.width*.34;let dx=e.clientX-cx,dy=e.clientY-cy;const len=Math.hypot(dx,dy);if(len>limit){dx=dx/len*limit;dy=dy/len*limit}joystickKnob.style.transform='translate(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px))';const nx=dx/limit,ny=dy/limit;move.left=nx<-.16?Math.min(1,-nx):0;move.right=nx>.16?Math.min(1,nx):0;move.forward=ny<-.16?Math.min(1,-ny):0;move.back=ny>.16?Math.min(1,ny):0}
 joystick.addEventListener('pointerdown',e=>{e.preventDefault();joystickPointer=e.pointerId;joystick.setPointerCapture(e.pointerId);updateJoystick(e)});joystick.addEventListener('pointermove',e=>{if(e.pointerId===joystickPointer){e.preventDefault();updateJoystick(e)}});joystick.addEventListener('pointerup',e=>{if(e.pointerId===joystickPointer)resetJoystick()});joystick.addEventListener('pointercancel',resetJoystick);joystick.addEventListener('lostpointercapture',resetJoystick);
 $('#touchInteract').addEventListener('pointerdown',e=>{e.preventDefault();if(driving)toggleVehicle();else if(nearestCar())toggleVehicle();else if(!insideAnnex&&player.position.distanceTo(annexDoor)<5.5)toggleAnnex();else interact()});
-function animate(now){let dt=Math.min((now-last)/1000,.05);last=now;for(let i=0;i<rainCount;i++){const y=i*3+1;rainPositions[y]-=dt*18;if(rainPositions[y]<.15){rainPositions[y]=24;rainPositions[i*3]=(Math.random()-.5)*90;rainPositions[i*3+2]=(Math.random()-.5)*130;}}rainGeometry.attributes.position.needsUpdate=true;if(started&&missionState==='active'){saveClock+=dt;if(saveClock>=3){saveClock=0;saveGame()}remaining=Math.max(0,remaining-dt);if(remaining<=0){finishMission(false)}let s=Math.floor(remaining);$('#clock').textContent=[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(v=>String(v).padStart(2,'0')).join(':');let f=(keys.KeyW||keys.ArrowUp||move.forward?1:0)-(keys.KeyS||keys.ArrowDown||move.back?1:0),r=(keys.KeyD||keys.ArrowRight||move.right?1:0)-(keys.KeyA||keys.ArrowLeft||move.left?1:0);const beforeX=player.position.x,beforeZ=player.position.z;let dir=new THREE.Vector3(r,0,-f);if(driving&&activeCar){const throttle=f;const steer=r;carSpeed=THREE.MathUtils.clamp(carSpeed+throttle*dt*12,-9,18);carSpeed*=Math.pow(.94,dt*60);carYaw-=steer*dt*1.6*(Math.abs(carSpeed)/18);activeCar.rotation.y=carYaw;activeCar.position.x+=Math.sin(carYaw)*carSpeed*dt;activeCar.position.z-=Math.cos(carYaw)*carSpeed*dt;player.position.copy(activeCar.position)}else if(dir.lengthSq()>0){dir.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);player.position.addScaledVector(dir,dt*6);player.rotation.y=Math.atan2(-dir.x,-dir.z)}const nextX=THREE.MathUtils.clamp(player.position.x,insideAnnex?-7.7:inHangar?-23:-CITY_LIMIT,insideAnnex?7.7:inHangar?23:CITY_LIMIT),nextZ=THREE.MathUtils.clamp(player.position.z,insideAnnex?-7.1:inHangar?-333:-CITY_LIMIT,insideAnnex?7.15:inHangar?-267:CITY_LIMIT);
+let perfWindowStart=performance.now(),perfFrames=0,perfLastReport=0;
+function animate(now){perfFrames++;if(now-perfLastReport>=5000){const elapsed=now-perfWindowStart;const snapshot={fps:Number((perfFrames*1000/elapsed).toFixed(1)),drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures};window.__FOURTH_CLAUSE_PERF__=snapshot;console.info('[FOURTH_CLAUSE_PERF]',JSON.stringify(snapshot));perfWindowStart=now;perfFrames=0;perfLastReport=now;}let dt=Math.min((now-last)/1000,.05);last=now;for(let i=0;i<rainCount;i++){const y=i*3+1;rainPositions[y]-=dt*18;if(rainPositions[y]<.15){rainPositions[y]=24;rainPositions[i*3]=(Math.random()-.5)*90;rainPositions[i*3+2]=(Math.random()-.5)*130;}}rainGeometry.attributes.position.needsUpdate=true;if(started&&missionState==='active'){saveClock+=dt;if(saveClock>=3){saveClock=0;saveGame()}remaining=Math.max(0,remaining-dt);if(remaining<=0){finishMission(false)}let s=Math.floor(remaining);$('#clock').textContent=[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(v=>String(v).padStart(2,'0')).join(':');let f=(keys.KeyW||keys.ArrowUp||move.forward?1:0)-(keys.KeyS||keys.ArrowDown||move.back?1:0),r=(keys.KeyD||keys.ArrowRight||move.right?1:0)-(keys.KeyA||keys.ArrowLeft||move.left?1:0);const beforeX=player.position.x,beforeZ=player.position.z;let dir=new THREE.Vector3(r,0,-f);if(driving&&activeCar){const throttle=f;const steer=r;carSpeed=THREE.MathUtils.clamp(carSpeed+throttle*dt*12,-9,18);carSpeed*=Math.pow(.94,dt*60);carYaw-=steer*dt*1.6*(Math.abs(carSpeed)/18);activeCar.rotation.y=carYaw;activeCar.position.x+=Math.sin(carYaw)*carSpeed*dt;activeCar.position.z-=Math.cos(carYaw)*carSpeed*dt;player.position.copy(activeCar.position)}else if(dir.lengthSq()>0){dir.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);player.position.addScaledVector(dir,dt*6);player.rotation.y=Math.atan2(-dir.x,-dir.z)}const nextX=THREE.MathUtils.clamp(player.position.x,insideAnnex?-7.7:inHangar?-23:-CITY_LIMIT,insideAnnex?7.7:inHangar?23:CITY_LIMIT),nextZ=THREE.MathUtils.clamp(player.position.z,insideAnnex?-7.1:inHangar?-333:-CITY_LIMIT,insideAnnex?7.15:inHangar?-267:CITY_LIMIT);
  const blocked=!insideAnnex&&!inHangar&&cityObstacles.some(o=>nextX>o.minX&&nextX<o.maxX&&nextZ>o.minZ&&nextZ<o.maxZ);
  if(!blocked){player.position.x=nextX;player.position.z=nextZ;if(driving&&activeCar)activeCar.position.set(nextX,0,nextZ)}else{player.position.x=beforeX;player.position.z=beforeZ;if(driving&&activeCar){activeCar.position.set(beforeX,0,beforeZ);carSpeed=0}}
  updateTrafficSignals(now);

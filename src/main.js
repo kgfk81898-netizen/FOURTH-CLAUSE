@@ -10,6 +10,35 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?1.15:2));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=!mobileDevice;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+// A compact procedural night-city environment gives PBR glass something real to reflect.
+// It is generated locally (no network asset) and shared by all glass materials.
+function createNightEnvironment(){
+ const c=document.createElement('canvas');c.width=512;c.height=256;
+ const ctx=c.getContext('2d');
+ const sky=ctx.createLinearGradient(0,0,0,256);
+ sky.addColorStop(0,'#07111e');sky.addColorStop(.48,'#263746');sky.addColorStop(.58,'#56606a');sky.addColorStop(1,'#111820');
+ ctx.fillStyle=sky;ctx.fillRect(0,0,512,256);
+ ctx.fillStyle='#0b1219';
+ for(let x=0;x<512;){
+  const w=12+((x*17)%31),h=28+((x*29)%76);
+  ctx.fillRect(x,154-h,w,h);x+=w+4;
+ }
+ for(let x=6;x<512;x+=19){
+  for(let y=105;y<153;y+=13){
+   if(((x*3+y*7)%5)!==0){ctx.fillStyle=(x+y)%3?'#c9b68d':'#7c9aa7';ctx.fillRect(x,y,3,5);}
+  }
+ }
+ const glow=ctx.createRadialGradient(256,158,2,256,158,100);
+ glow.addColorStop(0,'rgba(255,202,132,.48)');glow.addColorStop(1,'rgba(255,202,132,0)');
+ ctx.fillStyle=glow;ctx.fillRect(150,52,212,212);
+ const texture=new THREE.CanvasTexture(c);
+ texture.mapping=THREE.EquirectangularReflectionMapping;
+ texture.colorSpace=THREE.SRGBColorSpace;
+ texture.generateMipmaps=true;
+ texture.needsUpdate=true;
+ return texture;
+}
+const nightEnvironmentMap=createNightEnvironment();
 renderer.domElement.addEventListener('webglcontextlost',event=>{
  event.preventDefault();
  renderer.setAnimationLoop(null);
@@ -39,7 +68,7 @@ const vehicleWheelGeometry=new THREE.CylinderGeometry(.34,.34,.22,24);
 const vehicleRimGeometry=new THREE.CylinderGeometry(.205,.205,.235,24);
 const vehicleTireMaterial=new THREE.MeshStandardMaterial({color:0x101316,roughness:.96});
 const vehicleRimMaterial=new THREE.MeshStandardMaterial({color:0x87949a,metalness:.88,roughness:.22});
-const vehicleGlassMaterial=new THREE.MeshPhysicalMaterial({color:0x162a36,metalness:.9,roughness:.1,clearcoat:1,clearcoatRoughness:.08});
+const vehicleGlassMaterial=new THREE.MeshPhysicalMaterial({color:0x263d4b,metalness:.82,roughness:.16,clearcoat:1,clearcoatRoughness:.08,envMap:nightEnvironmentMap,envMapIntensity:1.15});
 const vehicleObstacles=[];
 function extrudedVehicleProfile(points,width,bevel=.12){
  const shape=new THREE.Shape();
@@ -107,7 +136,7 @@ function facadeBuilding(x,z,w,d,h,style=0){
  cityObstacles.push({minX:x-w/2-1,maxX:x+w/2+1,minZ:z-d/2-1,maxZ:z+d/2+1});
  const palette=[0xaaa397,0x858b8c,0x9c9384,0x747c80,0xb1aa9c];
  const shell=mat(palette[style%palette.length],.88),trim=mat(0xc5bba9,.78),base=mat(0x625f58,.92);
- const winMat=new THREE.MeshPhysicalMaterial({color:0x172b37,metalness:.72,roughness:.16,clearcoat:.9,clearcoatRoughness:.1,emissive:0x101c25,emissiveIntensity:.14});
+ const winMat=new THREE.MeshPhysicalMaterial({color:0x263b49,metalness:.72,roughness:.18,clearcoat:.9,clearcoatRoughness:.1,envMap:nightEnvironmentMap,envMapIntensity:.72,emissive:0x101c25,emissiveIntensity:.14});
  const floors=Math.max(3,Math.floor((h-2)/2.15)),cols=Math.max(3,Math.floor(w/1.65));
  // Broad stone plinth and steps.
  addMesh(new THREE.BoxGeometry(w+.8,.75,d+.8),base,x,.38,z);
@@ -377,7 +406,7 @@ function districtBuilding(x,z,w,d,h,style){
  const group=new THREE.Group();group.position.set(x,0,z);
  const colors=[0xaaa397,0x858b8c,0x9c9384,0x747c80,0xb1aa9c];
  const stone=mat(colors[style%5],.86),trim=mat(0xc8bdab,.72),dark=mat(0x343b3d,.48);
- const glass=new THREE.MeshPhysicalMaterial({color:0x182e3b,metalness:.7,roughness:.17,clearcoat:.85,clearcoatRoughness:.1,emissive:0x0c1820,emissiveIntensity:.12});
+ const glass=new THREE.MeshPhysicalMaterial({color:0x263b49,metalness:.7,roughness:.19,clearcoat:.85,clearcoatRoughness:.1,envMap:nightEnvironmentMap,envMapIntensity:.68,emissive:0x0c1820,emissiveIntensity:.12});
  const shell=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),stone);
  shell.position.y=h/2;shell.castShadow=true;shell.receiveShadow=true;group.add(shell);
  // Repeated recessed-looking window bays on all four elevations.

@@ -37,7 +37,7 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Install web and Capacitor dependencies
-        run: npm install
+        run: npm install --no-audit --no-fund
 
       - name: Assemble the local game files
         run: |

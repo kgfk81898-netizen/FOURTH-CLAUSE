@@ -786,7 +786,9 @@ const restored=loadGame();$('#begin').textContent=restored?'RESUME OPERATION':'E
  // while a mobile browser decides whether to grant fullscreen/orientation lock.
  started=true;$('#start').style.display='none';
  await requestLandscapeMode();
- if(innerWidth>800)renderer.domElement.requestPointerLock?.();
+ // Do not request Pointer Lock here: fullscreen/orientation awaits above can
+ // consume the browser's user-gesture activation and reject the request.
+ // Desktop pointer lock remains available from the direct canvas click handler.
  notify(restored?'SAVE RESTORED':'OPERATION STARTED')
 });
 $('#sceneContinue').addEventListener('click',advanceExtractionScene);
@@ -795,7 +797,7 @@ $('#closeBriefing').addEventListener('click',()=>$('#chapterBriefing').classList
 $('#startHangar').addEventListener('click',enterHangar);
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='KeyF')toggleVehicle();if(e.code==='KeyG')toggleAnnex()});
 document.addEventListener('keyup',e=>keys[e.code]=false);
-renderer.domElement.addEventListener('click',()=>{if(started&&innerWidth>800&&document.pointerLockElement!==canvas)canvas.requestPointerLock?.()});
+renderer.domElement.addEventListener('click',()=>{if(started&&!mobileDevice&&document.pointerLockElement!==canvas){try{const lock=canvas.requestPointerLock?.();if(lock&&typeof lock.catch==='function')lock.catch(e=>console.info('Pointer Lock unavailable; mouse look disabled.',e))}catch(e){console.info('Pointer Lock unavailable; mouse look disabled.',e)}}});
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas){yaw-=e.movementX*.002;pitch=Math.max(-.65,Math.min(.35,pitch-e.movementY*.0015))}});
 // Mobile controls: capture each pointer so a held direction cannot be lost
 // when the finger drifts outside the button or the browser attempts a gesture.

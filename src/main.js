@@ -151,13 +151,33 @@ function facadeBuilding(x,z,w,d,h,style=0){
  addMesh(new THREE.BoxGeometry(w*.3,.24,.9),trim,x,3.35,z+d/2+.48);
  for(let step=0;step<3;step++)addMesh(new THREE.BoxGeometry(w*.38,.18,.55),base,x,step*.18+.1,z+d/2+.75+step*.28);
 }
-function streetLamp(x,z){
- const pole=mat(0x202a30,.5),glow=new THREE.MeshStandardMaterial({color:0xd7bf88,emissive:0xb68a4d,emissiveIntensity:1.4});
- const p=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,4.4,8),pole);p.position.set(x,2.2,z);scene.add(p);
- const arm=new THREE.Mesh(new THREE.BoxGeometry(.9,.08,.08),pole);arm.position.set(x+.38,4.25,z);scene.add(arm);
- const bulb=new THREE.Mesh(new THREE.SphereGeometry(.18,10,8),glow);bulb.position.set(x+.75,4.18,z);scene.add(bulb);
- const light=new THREE.PointLight(0xd9bd89,.7,10,2);light.position.copy(bulb.position);scene.add(light);
+const streetLampPositions=[];
+const streetLampPoleGeometry=new THREE.CylinderGeometry(.07,.1,4.4,8);
+const streetLampArmGeometry=new THREE.BoxGeometry(.9,.08,.08);
+const streetLampBulbGeometry=new THREE.SphereGeometry(.18,10,8);
+const streetLampMetal=mat(0x202a30,.5);
+const streetLampGlow=new THREE.MeshStandardMaterial({color:0xd7bf88,emissive:0xb68a4d,emissiveIntensity:1.4});
+function streetLamp(x,z){streetLampPositions.push({x,z});}
+function buildInstancedStreetLamps(){
+ const poleBatch=new THREE.InstancedMesh(streetLampPoleGeometry,streetLampMetal,streetLampPositions.length);
+ const armBatch=new THREE.InstancedMesh(streetLampArmGeometry,streetLampMetal,streetLampPositions.length);
+ const bulbBatch=new THREE.InstancedMesh(streetLampBulbGeometry,streetLampGlow,streetLampPositions.length);
+ const transform=new THREE.Object3D();
+ streetLampPositions.forEach(({x,z},i)=>{
+  transform.position.set(x,2.2,z);transform.rotation.set(0,0,0);transform.scale.set(1,1,1);transform.updateMatrix();poleBatch.setMatrixAt(i,transform.matrix);
+  transform.position.set(x+.38,4.25,z);transform.updateMatrix();armBatch.setMatrixAt(i,transform.matrix);
+  transform.position.set(x+.75,4.18,z);transform.updateMatrix();bulbBatch.setMatrixAt(i,transform.matrix);
+ });
+ for(const batch of [poleBatch,armBatch,bulbBatch]){
+  batch.instanceMatrix.needsUpdate=true;batch.computeBoundingBox();batch.computeBoundingSphere();scene.add(batch);
+ }
+ // Keep real light sources only around the initial playable block; the rest
+ // remain emissive fixtures, avoiding a large collection of overlapping lights.
+ for(const z of [-21,1,23])for(const side of [-1,1]){
+  const light=new THREE.PointLight(0xd9bd89,.7,10,2);light.position.set(side*12.8+.75,4.18,z+5);scene.add(light);
+ }
 }
+
 function sidewalk(x,z,w,d){
  const slab=new THREE.Mesh(new THREE.BoxGeometry(w,.22,d),concrete);slab.position.set(x,.11,z);slab.receiveShadow=true;scene.add(slab);
 }
@@ -175,6 +195,7 @@ for(let z=-65;z<=65;z+=22){
  for(let x=-8;x<=8.001;x+=2){const stripe=new THREE.Mesh(new THREE.BoxGeometry(1.25,.035,5.5),mat(0xb9b9b2));stripe.position.set(x,.075,z);scene.add(stripe)}
  for(const side of [-1,1])streetLamp(side*12.8,z+5);
 }
+buildInstancedStreetLamps();
 
 // Shared street-prop materials must exist before the first street props are created.
 const urbanPropMaterials={metal:mat(0x30383a,.55),stone:mat(0x77766e,.92),wood:mat(0x594735,.88),green:mat(0x294735,.95),bin:mat(0x344b4b,.72)};

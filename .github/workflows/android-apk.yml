@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: fourth-clause-android-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   android-debug-apk:
     runs-on: ubuntu-latest
@@ -39,8 +43,10 @@ jobs:
       - name: Install web and Capacitor dependencies
         run: npm install --no-audit --no-fund
 
-      - name: Validate JavaScript syntax
-        run: node --input-type=module --check < src/main.js
+      - name: Validate JavaScript and AI reviewer syntax
+        run: |
+          node --input-type=module --check < src/main.js
+          python3 -m py_compile scripts/ai_visual_review.py
       - name: Check Android WebGL performance profile
         run: |
           node --input-type=module <<'JS'

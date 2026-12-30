@@ -281,13 +281,27 @@ function toggleVehicle(){
 
 
 // First enterable location: a small federal records annex interior.
-const annexDoor=new THREE.Vector3(-25,0,-41.8);\n// Exterior shell and clearly marked entrance to the records annex.\nconst annexExterior=new THREE.Group();scene.add(annexExterior);\nconst extStone=mat(0x77756d),extTrim=mat(0xb5aa98),extGlass=mat(0x263c48,.3);\nfunction annexPart(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;annexExterior.add(o)}\nannexPart(18,7,16,extStone,-25,3.5,-41.8);\nannexPart(19,.5,17,extTrim,-25,7.1,-41.8);\nannexPart(5,4,.4,extGlass,-25,2,-33.65);\nannexPart(6,.35,.8,extTrim,-25,4.25,-33.2);\nfor(let x=-31;x<=-19;x+=3)annexPart(.18,4,.3,extTrim,x,2,-33.35);\nannexPart(4,3,.5,mat(0x18242b),-25,1.5,-33.25);\nconst annexSign=addMesh(new THREE.BoxGeometry(6,.65,.16),mat(0x18252c),-25,5.35,-33.1);\nconst annexSignText=document.createElement('canvas');annexSignText.width=512;annexSignText.height=96;const signCtx=annexSignText.getContext('2d');signCtx.fillStyle='#18252c';signCtx.fillRect(0,0,512,96);signCtx.fillStyle='#d8c49d';signCtx.font='bold 34px Arial';signCtx.textAlign='center';signCtx.fillText('FEDERAL RECORDS',256,61);const signTex=new THREE.CanvasTexture(annexSignText);annexSign.material=new THREE.MeshBasicMaterial({map:signTex});annexSign.position.z=-33.0;
+const annexDoor=new THREE.Vector3(-25,0,-41.8);
+// Exterior shell and clearly marked entrance to the records annex.
+const annexExterior=new THREE.Group();scene.add(annexExterior);
+const extStone=mat(0x77756d),extTrim=mat(0xb5aa98),extGlass=mat(0x263c48,.3);
+function annexPart(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;annexExterior.add(o)}
+annexPart(18,7,16,extStone,-25,3.5,-41.8);
+annexPart(19,.5,17,extTrim,-25,7.1,-41.8);
+annexPart(5,4,.4,extGlass,-25,2,-33.65);
+annexPart(6,.35,.8,extTrim,-25,4.25,-33.2);
+for(let x=-31;x<=-19;x+=3)annexPart(.18,4,.3,extTrim,x,2,-33.35);
+annexPart(4,3,.5,mat(0x18242b),-25,1.5,-33.25);
+const annexSign=addMesh(new THREE.BoxGeometry(6,.65,.16),mat(0x18252c),-25,5.35,-33.1);
+const annexSignText=document.createElement('canvas');annexSignText.width=512;annexSignText.height=96;const signCtx=annexSignText.getContext('2d');signCtx.fillStyle='#18252c';signCtx.fillRect(0,0,512,96);signCtx.fillStyle='#d8c49d';signCtx.font='bold 34px Arial';signCtx.textAlign='center';signCtx.fillText('FEDERAL RECORDS',256,61);const signTex=new THREE.CanvasTexture(annexSignText);annexSign.material=new THREE.MeshBasicMaterial({map:signTex});annexSign.position.z=-33.0;
 const annexInterior=new THREE.Group();annexInterior.visible=false;scene.add(annexInterior);
 const roomWall=mat(0x59636a),roomFloor=mat(0x343b3d),roomTrim=mat(0x9b927f),roomGlass=mat(0x1b2d38,.35);
 function roomBox(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;annexInterior.add(o);return o}
 roomBox(18,.35,16,roomFloor,0,-.18,0);
 roomBox(18,5,.35,roomWall,0,2.5,-8);
-roomBox(7.2,5,.35,roomWall,-5.4,2.5,8);\nroomBox(7.2,5,.35,roomWall,5.4,2.5,8);\nroomBox(3.6,.9,.35,roomWall,0,4.55,8);
+roomBox(7.2,5,.35,roomWall,-5.4,2.5,8);
+roomBox(7.2,5,.35,roomWall,5.4,2.5,8);
+roomBox(3.6,.9,.35,roomWall,0,4.55,8);
 roomBox(.35,5,16,roomWall,-9,2.5,0);
 roomBox(.35,5,16,roomWall,9,2.5,0);
 roomBox(18,.3,16,roomTrim,0,5,0);
@@ -302,7 +316,11 @@ for(let i=0;i<3;i++){
 const annexLight=new THREE.PointLight(0xe2d4b4,38,28,2);annexLight.position.set(0,4.3,0);annexInterior.add(annexLight);
 const annexMarker=new THREE.Mesh(new THREE.TorusGeometry(1.3,.07,8,32),new THREE.MeshBasicMaterial({color:0x70c7a0}));
 annexMarker.rotation.x=Math.PI/2;annexMarker.position.set(-25,.12,-41.8);scene.add(annexMarker);
-let insideAnnex=false,annexReturn=new THREE.Vector3(),annexDossierFound=false;\nconst dossierDesk=roomBox(3.4,.25,1.8,roomTrim,0,1.15,-1.8);\nroomBox(2.6,.12,1.5,mat(0x1c252a),0,1.34,-1.8);\nconst dossier=new THREE.Mesh(new THREE.BoxGeometry(.75,.09,.95),new THREE.MeshStandardMaterial({color:0xd4c39d,emissive:0x59492b,emissiveIntensity:.25}));dossier.position.set(0,1.48,-1.8);annexInterior.add(dossier);\nconst dossierGlow=new THREE.PointLight(0xd8b36d,5,5);dossierGlow.position.set(0,2.1,-1.8);annexInterior.add(dossierGlow);
+let insideAnnex=false,annexReturn=new THREE.Vector3(),annexDossierFound=false;
+const dossierDesk=roomBox(3.4,.25,1.8,roomTrim,0,1.15,-1.8);
+roomBox(2.6,.12,1.5,mat(0x1c252a),0,1.34,-1.8);
+const dossier=new THREE.Mesh(new THREE.BoxGeometry(.75,.09,.95),new THREE.MeshStandardMaterial({color:0xd4c39d,emissive:0x59492b,emissiveIntensity:.25}));dossier.position.set(0,1.48,-1.8);annexInterior.add(dossier);
+const dossierGlow=new THREE.PointLight(0xd8b36d,5,5);dossierGlow.position.set(0,2.1,-1.8);annexInterior.add(dossierGlow);
 const accessCard=new THREE.Mesh(new THREE.BoxGeometry(.62,.07,.42),new THREE.MeshStandardMaterial({color:0x5a9ba7,metalness:.25,roughness:.35,emissive:0x17414a,emissiveIntensity:.5}));
 accessCard.position.set(-5.2,1.48,1.8);annexInterior.add(accessCard);
 const cardGlow=new THREE.PointLight(0x5aaec0,2.5,3);cardGlow.position.set(-5.2,2,1.8);annexInterior.add(cardGlow);
@@ -312,7 +330,7 @@ const archiveDoor=roomBox(.18,3.5,3.15,roomTrim,7.1,1.75,-5.7);
 const archivePanel=roomBox(.12,.65,.75,mat(0x253b43),7.0,2.25,-5.7);
 const archiveCabinet=roomBox(2.6,2.8,2.1,mat(0x29353a),5.7,1.4,-5.7);
 const archiveFolder=roomBox(.8,.12,.95,mat(0xc5b48b),5.7,2.9,-5.7);
-let annexCardFound=false,archiveUnlocked=false,archiveFileFound=false;
+let annexCardFound=false,archiveCodeFound=false,archiveUnlocked=false,archiveFileFound=false;
 const archiveLamp=new THREE.PointLight(0xd5a85c,1.5,4);archiveLamp.position.set(5.7,3.4,-5.7);annexInterior.add(archiveLamp);
 const archiveMonitor=roomBox(2.4,1.35,.16,mat(0x10191f),5.7,4.1,-7.55);
 const monitorScreen=roomBox(2.12,1.08,.05,new THREE.MeshStandardMaterial({color:0x17333b,emissive:0x1b6973,emissiveIntensity:.65}),5.7,4.1,-7.43);
@@ -322,6 +340,8 @@ for(let row=0;row<3;row++){
  for(let col=0;col<3;col++)roomBox(.48,.58,.08,mat([0x9c7958,0x536c78,0x77715e][(row+col)%3]),-6.85+col*.65,1.4+row*.95,-5.62);
 }
 const ceilingLight=new THREE.PointLight(0xb8d2dc,2.1,17);ceilingLight.position.set(0,4.65,0);annexInterior.add(ceilingLight);
+const terminalStand=roomBox(1.8,1.1,.9,roomTrim,5.7,.55,-6.9);
+
 
 
 function toggleAnnex(){
@@ -412,7 +432,7 @@ const extractRing=new THREE.Mesh(new THREE.TorusGeometry(1.35,.055,10,48),new TH
 const extractBeam=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,3.4,8),new THREE.MeshBasicMaterial({color:0x65c9a7,transparent:true,opacity:.35}));extractBeam.position.y=1.7;extraction.add(extractBeam);extraction.position.set(-2,0,-8);extraction.visible=false;scene.add(extraction);
 const $=s=>document.querySelector(s);
 function notify(t){$('#toast').textContent=t;$('#toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),2200)}
-function interact(){if(!started)return;if(insideAnnex){const p=player.position;if(!annexCardFound&&p.distanceTo(new THREE.Vector3(-5.2,0,1.8))<2.5){annexCardFound=true;accessCard.visible=false;cardGlow.visible=false;$('#intel').innerHTML+='<p>✓ TEMPORARY ACCESS CARD — Records annex credentials recovered.</p>';$('#objective').textContent='Access card recovered. Unlock the restricted archive door.';notify('ACCESS CARD RECOVERED');return}if(!archiveUnlocked&&p.distanceTo(new THREE.Vector3(5.7,0,-5.7))<3.3){if(!annexCardFound){notify('ARCHIVE LOCKED — ACCESS CARD REQUIRED');return}if(!annexDossierFound){notify('KEYPAD CODE REQUIRED — SEARCH THE RECORDS DESK');return}const code=window.prompt('RESTRICTED ARCHIVE // ENTER FOUR-DIGIT CODE');if(code===null)return;if(code.trim()!=='0412'){notify('ACCESS DENIED — INVALID CODE');return}archiveUnlocked=true;archiveDoor.visible=false;archivePanel.material=mat(0x58a9a0);$('#objective').textContent='Archive unlocked. Retrieve the sealed 4.12(b) file.';$('#intel').innerHTML+='<p>✓ ARCHIVE SECURITY — Keypad accepted code 0412. Access event logged.</p>';notify('ARCHIVE ACCESS GRANTED');return}if(archiveUnlocked&&!archiveFileFound&&p.distanceTo(new THREE.Vector3(5.7,0,-5.7))<3.3){archiveFileFound=true;archiveFolder.visible=false;archiveLamp.visible=false;$('#intel').innerHTML+='<p>✓ ARCHIVE FILE 4.12(b) — A routing authorization was filed before the convoy incident.</p>';$('#objective').textContent='The archive file is secured. Return to the annex exit.';notify('ARCHIVE FILE SECURED');return}if(!annexDossierFound&&p.distanceTo(new THREE.Vector3(0,0,-1.8))<3.2){annexDossierFound=true;dossier.visible=false;dossierGlow.visible=false;$('#intel').innerHTML+='<p>✓ ANNEX DOSSIER — Section 4.12(b) continuity routing references a sealed authorization chain.</p>';$('#objective').textContent='Dossier recovered. Find the access card, then enter the archive code 0412.';notify('CLASSIFIED DOSSIER RECOVERED');return}notify('NO AVAILABLE INTERACTION — CHECK THE DESK AND ARCHIVE');return}let nearest=null,dist=2.7;for(const it of items){if(it.found)continue;let d=player.position.distanceTo(it.group.position);if(d<dist){nearest=it;dist=d}}if(!nearest){notify('NO EVIDENCE IN REACH');return}nearest.found=true;nearest.group.visible=false;let n=items.filter(x=>x.found).length;$('#count').textContent=n;$('#progress').style.width=(n/3*100)+'%';let p=document.createElement('p');p.textContent='✓ '+nearest.data.name+' — '+nearest.data.detail;$('#intel').append(p);notify('EVIDENCE SECURED: '+nearest.data.name);if(n===3){$('#objective').textContent='Evidence secured. Reach the marked extraction point beside the convoy vehicle.';extraction.visible=true;notify('NEW OBJECTIVE — REACH EXTRACTION')}}
+function interact(){if(!started)return;if(insideAnnex){const p=player.position;if(!annexCardFound&&p.distanceTo(new THREE.Vector3(-5.2,0,1.8))<2.5){annexCardFound=true;accessCard.visible=false;cardGlow.visible=false;$('#intel').innerHTML+='<p>✓ TEMPORARY ACCESS CARD — Records annex credentials recovered.</p>';$('#objective').textContent='Access card recovered. Unlock the restricted archive door.';notify('ACCESS CARD RECOVERED');return}if(!archiveCodeFound&&p.distanceTo(new THREE.Vector3(5.7,0,-7.1))<2.8){if(!annexCardFound){notify('TERMINAL LOCKED — ACCESS CARD REQUIRED');return}if(!annexDossierFound){notify('TERMINAL DATA CORRUPT — RECOVER THE DESK DOSSIER');return}archiveCodeFound=true;monitorScreen.material=new THREE.MeshStandardMaterial({color:0x174b3b,emissive:0x2cba77,emissiveIntensity:.8});$('#intel').innerHTML+='<p>✓ TERMINAL DECRYPTED — Archive access sequence recovered: 0412. It matches the continuity clause reference.</p>';$('#objective').textContent='Access sequence recovered. Enter 0412 at the archive keypad.';notify('ARCHIVE CODE RECOVERED: 0412');return}if(!archiveUnlocked&&p.distanceTo(new THREE.Vector3(5.7,0,-5.7))<3.3){if(!annexCardFound){notify('ARCHIVE LOCKED — ACCESS CARD REQUIRED');return}if(!archiveCodeFound){notify('KEYPAD REQUIRES THE CODE — CHECK THE TERMINAL');return}archiveUnlocked=true;archiveDoor.visible=false;archivePanel.material=mat(0x58a9a0);$('#objective').textContent='Archive unlocked. Retrieve the sealed 4.12(b) file.';$('#intel').innerHTML+='<p>✓ ARCHIVE SECURITY — Keypad accepted code 0412. Access event logged.</p>';notify('ARCHIVE ACCESS GRANTED');return}if(archiveUnlocked&&!archiveFileFound&&p.distanceTo(new THREE.Vector3(5.7,0,-5.7))<3.3){archiveFileFound=true;archiveFolder.visible=false;archiveLamp.visible=false;$('#intel').innerHTML+='<p>✓ ARCHIVE FILE 4.12(b) — A routing authorization was filed before the convoy incident.</p>';$('#objective').textContent='The archive file is secured. Return to the annex exit.';notify('ARCHIVE FILE SECURED');return}if(!annexDossierFound&&p.distanceTo(new THREE.Vector3(0,0,-1.8))<3.2){annexDossierFound=true;dossier.visible=false;dossierGlow.visible=false;$('#intel').innerHTML+='<p>✓ ANNEX DOSSIER — Section 4.12(b) continuity routing references a sealed authorization chain.</p>';$('#objective').textContent='Dossier recovered. Find the access card, then enter the archive code 0412.';notify('CLASSIFIED DOSSIER RECOVERED');return}notify('NO AVAILABLE INTERACTION — CHECK THE DESK AND ARCHIVE');return}let nearest=null,dist=2.7;for(const it of items){if(it.found)continue;let d=player.position.distanceTo(it.group.position);if(d<dist){nearest=it;dist=d}}if(!nearest){notify('NO EVIDENCE IN REACH');return}nearest.found=true;nearest.group.visible=false;let n=items.filter(x=>x.found).length;$('#count').textContent=n;$('#progress').style.width=(n/3*100)+'%';let p=document.createElement('p');p.textContent='✓ '+nearest.data.name+' — '+nearest.data.detail;$('#intel').append(p);notify('EVIDENCE SECURED: '+nearest.data.name);if(n===3){$('#objective').textContent='Evidence secured. Reach the marked extraction point beside the convoy vehicle.';extraction.visible=true;notify('NEW OBJECTIVE — REACH EXTRACTION')}}
 function finishMission(success){if(missionState!=='active')return;missionState=success?'complete':'failed';started=false;$('#endTitle').textContent=success?'OPERATION COMPLETE':'WINDOW EXPIRED';$('#endCopy').textContent=success?'Cole secured the evidence and reached the extraction point. The Meridian trail is now in intelligence custody.':'The statutory window expired before Cole could complete the operation.';$('#end').classList.add('visible');}
 $('#begin').addEventListener('click',()=>{started=true;$('#start').style.display='none';if(innerWidth>800)renderer.domElement.requestPointerLock?.()});
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='KeyF')toggleVehicle();if(e.code==='KeyG')toggleAnnex()});

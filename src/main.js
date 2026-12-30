@@ -2,8 +2,8 @@ import * as THREE from '../vendor/three.module.js';
 const canvas=document.querySelector('#world');
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x111c25);
-scene.fog=new THREE.FogExp2(0x111c25,.0065);
-const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,900);
+scene.fog=new THREE.FogExp2(0x17232b,.0032);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,900);
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
 const mobileDevice=matchMedia('(max-width: 900px)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?1.5:2));
@@ -318,7 +318,7 @@ function districtMarker(label,x,z,color=0xd0a45a){
  const ctx=c.getContext('2d');ctx.fillStyle='#09131ddd';ctx.fillRect(0,0,512,128);
  ctx.strokeStyle='#c69a50';ctx.lineWidth=4;ctx.strokeRect(3,3,506,122);
  ctx.fillStyle='#f0dfbd';ctx.font='bold 34px Arial';ctx.textAlign='center';ctx.fillText(label,256,78);
- const tex=new THREE.CanvasTexture(c);const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
+ const tex=new THREE.CanvasTexture(c);const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:true,depthWrite:false}));
  sprite.position.set(x,12,z);sprite.scale.set(24,6,1);scene.add(sprite);
  const beacon=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,10,8),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.5}));
  beacon.position.set(x,5,z);scene.add(beacon);
@@ -837,7 +837,7 @@ function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/
  updateTrafficSignals(now);
  traffic.forEach(v=>{v.group.position.z+=dt*v.speed*v.direction;if(v.group.position.z>235)v.group.position.z=-235;if(v.group.position.z< -235)v.group.position.z=235;});
  pedestrians.forEach(p=>{p.group.position.z=p.originZ+Math.sin(now*.00035+p.phase)*3.5;p.group.position.x=p.originX+Math.sin(now*.00022+p.phase)*.8;});
- items.forEach(it=>{if(!it.found){it.group.rotation.y+=dt*.8;it.core.position.y=.9+Math.sin(now*.002)*.12}});if(extraction.visible){extraction.rotation.y+=dt*.35;if(player.position.distanceTo(extraction.position)<2.8){beginExtractionScene()}}}let target=new THREE.Vector3(player.position.x,insideAnnex?1.5:inHangar?2:driving?2.2:1.5,player.position.z);let offset=new THREE.Vector3(0,insideAnnex?3.1:inHangar?5:driving?5.2:3.1,insideAnnex?7.2:inHangar?10:driving?10:7.2).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.lerp(target.clone().add(offset),.12);camera.lookAt(target.clone().add(new THREE.Vector3(0,.25,0)));updateInteractionHint();renderer.render(scene,camera)}
+ items.forEach(it=>{if(!it.found){it.group.rotation.y+=dt*.8;it.core.position.y=.9+Math.sin(now*.002)*.12}});if(extraction.visible){extraction.rotation.y+=dt*.35;if(player.position.distanceTo(extraction.position)<2.8){beginExtractionScene()}}}let target=new THREE.Vector3(player.position.x,insideAnnex?1.5:inHangar?2:driving?2.2:1.5,player.position.z);let offset=new THREE.Vector3(0,insideAnnex?3.8:inHangar?6.2:driving?6.2:5.4,insideAnnex?7.2:inHangar?12:driving?12:11).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.lerp(target.clone().add(offset),.16);const lookAhead=target.clone().add(new THREE.Vector3(0,insideAnnex?.1:inHangar?.2:.15,insideAnnex?-1.5:inHangar?-3.5:-9).applyAxisAngle(new THREE.Vector3(0,1,0),yaw));camera.lookAt(lookAhead);updateInteractionHint();renderer.render(scene,camera)}
 
 /* OFFICIAL DC GIS IMPORT — real road centerlines and 2023 roof footprints.
    Coordinates are transformed into the game's local Washington projection. */

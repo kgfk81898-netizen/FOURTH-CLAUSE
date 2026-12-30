@@ -3,8 +3,8 @@ const canvas=document.querySelector('#world');
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x03080f);
 scene.fog=new THREE.FogExp2(0x08121b,.012);
-const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,900);
-const mobileDevice=matchMedia('(max-width: 900px)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,420);
+const mobileDevice=matchMedia('(max-width: 900px)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);\ncamera.far=mobileDevice?240:420;camera.updateProjectionMatrix();
 const renderer=new THREE.WebGLRenderer({canvas,antialias:!mobileDevice,powerPreference:mobileDevice?'low-power':'high-performance',stencil:false,depth:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?1.15:2));
 renderer.setSize(innerWidth,innerHeight);
@@ -547,11 +547,11 @@ function addCityRoad(x,z,w,d){
   dash.position.set(x,.065,z+mark);scene.add(dash);
  }
 }
-for(let q=-10;q<=10;q++){
+for(let q=-6;q<=6;q++){
  const p=q*BLOCK_SPACING;
  addCityRoad(p,0,7.5,450);addCityRoad(0,p,450,7.5);
 }
-for(let gx=-10;gx<=10;gx++)for(let gz=-10;gz<=10;gz++){
+for(let gx=-6;gx<=6;gx++)for(let gz=-6;gz<=6;gz++){
  if(Math.abs(gx)<=1&&Math.abs(gz)<=1)continue;
  const cx=gx*BLOCK_SPACING,cz=gz*BLOCK_SPACING;
  if((gx*7+gz*11)%9===0){
@@ -572,7 +572,7 @@ for(let gx=-10;gx<=10;gx++)for(let gz=-10;gz<=10;gz++){
   alley.rotation.x=-Math.PI/2;alley.position.set(cx+14,.065,cz);scene.add(alley);
  }
 }
-for(let q=-10;q<=10;q++)for(let k=-10;k<=10;k++){
+for(let q=-6;q<=6;q++)for(let k=-10;k<=10;k++){
  if((q+k)%2===0)streetLamp(q*BLOCK_SPACING+8,k*BLOCK_SPACING+8);
 }
 
@@ -743,7 +743,7 @@ function trafficSignal(x,z,rotation=0){
  }
  g.position.set(x,0,z);g.rotation.y=rotation;scene.add(g);trafficSignals.push({lamps,phase:trafficSignals.length*2.7});
 }
-for(let q=-10;q<=10;q+=2)for(let k=-10;k<=10;k+=2){
+for(let q=-6;q<=6;q+=2)for(let k=-6;k<=6;k+=2){
  const x=q*BLOCK_SPACING,z=k*BLOCK_SPACING;
  if(Math.abs(x)<55&&Math.abs(z)<55)continue;
  trafficSignal(x+7,z+7,(q+k)%2?Math.PI/2:0);

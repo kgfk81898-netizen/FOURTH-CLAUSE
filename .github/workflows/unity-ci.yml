@@ -4,10 +4,12 @@ on:
   push:
     paths:
       - "UnityProject/**"
+      - "tools/validate_unity_project.py"
       - ".github/workflows/unity-ci.yml"
   pull_request:
     paths:
       - "UnityProject/**"
+      - "tools/validate_unity_project.py"
       - ".github/workflows/unity-ci.yml"
   workflow_dispatch:
 
@@ -17,15 +19,32 @@ permissions:
   pull-requests: write
 
 jobs:
-  unity-validation:
-    name: Import, compile and run Unity tests
+  structural-validation:
+    name: License-free project structure checks
     runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Validate Unity project files and references
+        run: python3 tools/validate_unity_project.py
+      - name: Upload structural report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unity-structural-report
+          path: unity-structural-report.md
+          if-no-files-found: warn
+
+  unity-validation:
+    name: Unity Editor compile and tests
+    runs-on: ubuntu-latest
+    needs: structural-validation
+    if: ${{ secrets.UNITY_LICENSE != '' }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
         with:
           lfs: true
-
       - name: Run Unity EditMode and PlayMode tests
         uses: game-ci/unity-test-runner@v4
         env:
@@ -39,8 +58,6 @@ jobs:
           checkName: Unity validation results
           testMode: all
           artifactsPath: artifacts/unity-test-results
-          coverageOptions: generateAdditionalMetrics;generateHtmlReport;generateBadgeReport
-
       - name: Upload Unity test logs and results
         if: always()
         uses: actions/upload-artifact@v4

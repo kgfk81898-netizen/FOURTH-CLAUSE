@@ -1,0 +1,27 @@
+name: FOURTH CLAUSE — Generate Cole Mercer blockout
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+      - name: Generate first 3D character blockout
+        env:
+          OUTPUT_GLB: ColeMercer_Blockout.glb
+        run: blender --background --python tools/blender/create_cole_blockout.py
+      - name: Validate generated GLB
+        run: python tools/validate_character_asset.py ColeMercer_Blockout.glb --report character-asset-intake.json
+      - name: Upload generated character asset
+        uses: actions/upload-artifact@v4
+        with:
+          name: cole-mercer-3d-blockout
+          path: |
+            ColeMercer_Blockout.glb
+            character-asset-intake.json

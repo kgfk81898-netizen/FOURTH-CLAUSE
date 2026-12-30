@@ -154,12 +154,53 @@ const distantFacadeMaterial=new THREE.MeshStandardMaterial({map:distantFacadeTex
 function districtBuilding(x,z,w,d,h,style){
  const group=new THREE.Group();group.position.set(x,0,z);
  const colors=[0xaaa397,0x858b8c,0x9c9384,0x747c80,0xb1aa9c];
- const shell=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(colors[style%5],.9));
+ const stone=mat(colors[style%5],.86),trim=mat(0xc8bdab,.72),dark=mat(0x343b3d,.48);
+ const glass=new THREE.MeshStandardMaterial({color:0x263f4b,metalness:.42,roughness:.24,emissive:0x101f29,emissiveIntensity:.18});
+ const shell=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),stone);
  shell.position.y=h/2;shell.castShadow=true;shell.receiveShadow=true;group.add(shell);
- const front=new THREE.Mesh(new THREE.PlaneGeometry(w*.94,h*.92),distantFacadeMaterial);
- front.position.set(0,h/2,d/2+.025);group.add(front);
- const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.35,.35,d+.35),mat(0x625f58));
- roof.position.set(0,h+.16,0);group.add(roof);scene.add(group);
+ // Repeated recessed-looking window bays on all four elevations.
+ const floors=Math.max(2,Math.floor((h-1.5)/2.7)),colsX=Math.max(2,Math.floor(w/1.65)),colsZ=Math.max(2,Math.floor(d/1.65));
+ const winGeo=new THREE.BoxGeometry(Math.min(.82,w/(colsX+1)*.58),1.15,.095);
+ const winCount=(colsX* floors+colsZ*floors)*2;
+ const windows=new THREE.InstancedMesh(winGeo,glass,winCount);const dummy=new THREE.Object3D();let wi=0;
+ for(let floor=0;floor<floors;floor++){
+  const yy=1.55+floor*2.65;if(yy>h-1)continue;
+  for(let c=0;c<colsX;c++){
+   const xx=-w/2+(c+1)*w/(colsX+1);
+   dummy.position.set(xx,yy,d/2+.055);dummy.rotation.set(0,0,0);dummy.updateMatrix();windows.setMatrixAt(wi++,dummy.matrix);
+   dummy.position.set(xx,yy,-d/2-.055);dummy.rotation.set(0,Math.PI,0);dummy.updateMatrix();windows.setMatrixAt(wi++,dummy.matrix);
+  }
+  for(let c=0;c<colsZ;c++){
+   const zz=-d/2+(c+1)*d/(colsZ+1);
+   dummy.position.set(w/2+.055,yy,zz);dummy.rotation.set(0,Math.PI/2,0);dummy.updateMatrix();windows.setMatrixAt(wi++,dummy.matrix);
+   dummy.position.set(-w/2-.055,yy,zz);dummy.rotation.set(0,-Math.PI/2,0);dummy.updateMatrix();windows.setMatrixAt(wi++,dummy.matrix);
+  }
+ }
+ windows.count=wi;windows.instanceMatrix.needsUpdate=true;group.add(windows);
+ // Stone floor bands, corner piers and a pronounced cornice.
+ for(let floor=1;floor<floors;floor++){
+  const yy=1.05+floor*2.65;
+  const band=new THREE.Mesh(new THREE.BoxGeometry(w+.12,.105,d+.12),trim);band.position.y=yy;group.add(band);
+ }
+ for(const sx of [-1,1])for(const sz of [-1,1]){
+  const pier=new THREE.Mesh(new THREE.BoxGeometry(.22,h-.7,.22),trim);pier.position.set(sx*(w/2-.18),h/2,sz*(d/2-.18));group.add(pier);
+ }
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.55,.48,d+.55),trim);roof.position.y=h+.18;group.add(roof);
+ const parapet=new THREE.Mesh(new THREE.BoxGeometry(w+.22,.65,d+.22),stone);parapet.position.y=h+.55;group.add(parapet);
+ // Rooftop mechanical units and vents break up the flat roof silhouette.
+ const unitMat=mat(0x62696a,.78);
+ for(let n=0;n<Math.min(3,Math.max(1,Math.floor(w/4)));n++){
+  const unit=new THREE.Mesh(new THREE.BoxGeometry(1.15,.72,.9),unitMat);
+  unit.position.set(-w*.28+n*w*.28,h+.92,-d*.12);group.add(unit);
+  const vent=new THREE.Mesh(new THREE.BoxGeometry(.72,.12,.62),dark);vent.position.set(unit.position.x,h+1.32,unit.position.z);group.add(vent);
+ }
+ // A recessed entrance with a canopy and paired stone supports.
+ const door=new THREE.Mesh(new THREE.BoxGeometry(1.15,2.15,.13),dark);door.position.set(0,1.18,d/2+.09);group.add(door);
+ const canopy=new THREE.Mesh(new THREE.BoxGeometry(2.25,.16,.75),trim);canopy.position.set(0,2.35,d/2+.34);group.add(canopy);
+ for(const side of [-1,1]){
+  const post=new THREE.Mesh(new THREE.BoxGeometry(.12,2.2,.14),trim);post.position.set(side*.82,1.18,d/2+.35);group.add(post);
+ }
+ scene.add(group);
  cityObstacles.push({minX:x-w/2-1,maxX:x+w/2+1,minZ:z-d/2-1,maxZ:z+d/2+1,proceduralGroup:group});
 }
 

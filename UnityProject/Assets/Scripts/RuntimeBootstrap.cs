@@ -1,19 +1,14 @@
 using UnityEngine;
 using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
 
 namespace FourthClause
 {
-    /// <summary>Creates a playable greybox city block at runtime while the final art assets are produced.</summary>
+    /// <summary>Builds the first playable greybox scene. Art and gameplay systems are added in later stages.</summary>
     public sealed class RuntimeBootstrap : MonoBehaviour
     {
-        [Header("World")]
         [SerializeField] private int blockCount = 5;
         [SerializeField] private float blockSpacing = 42f;
-        [SerializeField] private Material roadMaterial;
-        [SerializeField] private Material sidewalkMaterial;
-        [SerializeField] private Material facadeMaterial;
-        [SerializeField] private Material glassMaterial;
+        [SerializeField] private Material roadMaterial, sidewalkMaterial, facadeMaterial, glassMaterial;
 
         private void Start()
         {
@@ -34,7 +29,7 @@ namespace FourthClause
             RenderSettings.fogColor = new Color(.38f,.42f,.44f);
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogDensity = .0025f;
-            var sun = new GameObject("Washington • Overcast Sun").AddComponent<Light>();
+            var sun = new GameObject("Overcast Sun").AddComponent<Light>();
             sun.type = LightType.Directional;
             sun.intensity = 1.25f;
             sun.color = new Color(1f,.91f,.78f);
@@ -54,16 +49,13 @@ namespace FourthClause
             for (int i=-half;i<=half;i++)
             {
                 float p=i*blockSpacing;
-                CreatePrimitive("North-South asphalt",PrimitiveType.Cube,new Vector3(p,.02f,0),new Vector3(13,.12f,extent*2),roadMaterial);
-                CreatePrimitive("East-West asphalt",PrimitiveType.Cube,new Vector3(0,.02f,p),new Vector3(extent*2,.12f,13),roadMaterial);
+                CreatePrimitive("North-South road",PrimitiveType.Cube,new Vector3(p,.02f,0),new Vector3(13,.12f,extent*2),roadMaterial);
+                CreatePrimitive("East-West road",PrimitiveType.Cube,new Vector3(0,.02f,p),new Vector3(extent*2,.12f,13),roadMaterial);
                 CreateRoadMarkings(p, extent);
             }
             for(int x=-half;x<half;x++)
             for(int z=-half;z<half;z++)
-            {
-                float cx=(x+.5f)*blockSpacing, cz=(z+.5f)*blockSpacing;
-                BuildBlock(cx,cz,blockSpacing-15f);
-            }
+                BuildBlock((x+.5f)*blockSpacing,(z+.5f)*blockSpacing,blockSpacing-15f);
         }
 
         private void CreateRoadMarkings(float p,float extent)
@@ -103,7 +95,9 @@ namespace FourthClause
 
         private void BuildPlayer()
         {
-            var player=CreatePrimitive("Cole Mercer • placeholder rig",PrimitiveType.Capsule,new Vector3(0,1.05f,-8),new Vector3(.75f,1.9f,.5f),MakeMaterial("Character placeholder",new Color(.12f,.16f,.18f),.05f,.8f));
+            var player=CreatePrimitive("Cole Mercer • greybox",PrimitiveType.Capsule,new Vector3(0,1.05f,-8),new Vector3(.75f,1.9f,.5f),MakeMaterial("Character placeholder",new Color(.12f,.16f,.18f),.05f,.8f));
+            var capsule=player.GetComponent<CapsuleCollider>();
+            if(capsule!=null) Destroy(capsule);
             player.AddComponent<CharacterController>();
             player.AddComponent<ThirdPersonMotor>();
             var cameraObject=new GameObject("Gameplay Camera");

@@ -1,4 +1,25 @@
-import * as THREE from 'three';
+// Load Three.js from more than one CDN. A blocked or slow provider must not
+// prevent the game from starting on mobile networks.
+async function loadThreeModule(){
+ const sources=[
+  'https://unpkg.com/three@0.170.0/build/three.module.js',
+  'https://esm.sh/three@0.170.0',
+  'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'
+ ];
+ const failures=[];
+ for(const url of sources){
+  try{
+   const module=await Promise.race([
+    import(url),
+    new Promise((_,reject)=>setTimeout(()=>reject(new Error('Timed out loading '+url)),6500))
+   ]);
+   if(module?.WebGLRenderer&&module?.Scene)return module;
+   throw new Error('Three.js module loaded without required exports');
+  }catch(error){failures.push((error?.message||String(error)).slice(0,180));}
+ }
+ throw new Error('Unable to load Three.js from available CDNs. '+failures.join(' | '));
+}
+const THREE=await loadThreeModule();
 
 const canvas=document.querySelector('#world');
 const scene=new THREE.Scene();

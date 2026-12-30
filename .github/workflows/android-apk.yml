@@ -75,6 +75,23 @@ jobs:
           console.log('Street prop materials are initialized before use.');
           JS
 
+      - name: Validate mobile control selectors
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+          const html = readFileSync('index.html', 'utf8');
+          const js = readFileSync('src/main.js', 'utf8');
+          for (const id of ['joystick', 'joystickKnob', 'touchInteract']) {
+            if (!html.includes('id="' + id + '"') || !js.includes("$('#" + id + "')")) {
+              throw new Error('Mobile control is missing or disconnected: ' + id);
+            }
+          }
+          if (js.includes("document.querySelector('.pad')")) {
+            throw new Error('Stale .pad handler targets an element removed from index.html');
+          }
+          console.log('Mobile joystick and unified interaction button selectors verified.');
+          JS
+
       - name: Assemble the local game files
         run: |
           mkdir -p www
@@ -156,10 +173,11 @@ jobs:
             sleep 5
             adb exec-out screencap -p > test-results/screenshots/03-after-controls.png
             adb logcat -d -t 12000 > test-results/logcat.txt
-            if grep -E "FATAL EXCEPTION|Fatal signal [0-9]+|Process: com\\.fourthclause\\.game" test-results/logcat.txt; then
-              echo "Android crash signature detected; see test-results/logcat.txt"
+            if grep -E "FATAL EXCEPTION|Fatal signal [0-9]+|Process: com\\.fourthclause\\.game|Uncaught (TypeError|ReferenceError|SyntaxError)|Cannot read properties of (null|undefined)" test-results/logcat.txt; then
+              echo "Android or WebView JavaScript crash signature detected; see test-results/logcat.txt"
               exit 1
             fi
+            printf 'APK installed and launched. Screenshots: 01-launch, 02-after-start, 03-after-controls.\\n' > test-results/report.txt
             test -s test-results/screenshots/01-launch.png
             test -s test-results/screenshots/02-after-start.png
             test -s test-results/screenshots/03-after-controls.png

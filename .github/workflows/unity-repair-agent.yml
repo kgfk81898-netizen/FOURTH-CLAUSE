@@ -2,7 +2,7 @@ name: Autonomous Unity repair agent
 
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "47 3 * * *"
   workflow_dispatch:
 
 permissions:

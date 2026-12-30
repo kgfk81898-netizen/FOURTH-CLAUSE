@@ -11,7 +11,7 @@ jobs:
       - name: Install Blender
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
       - name: Generate first 3D character blockout
         env:
           OUTPUT_GLB: ColeMercer_Blockout.glb

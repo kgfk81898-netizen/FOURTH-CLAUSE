@@ -113,7 +113,8 @@ limits={"fps":12.0,"drawCalls":2500,"triangles":450000,"geometries":5000}
 failed=[]
 for key,limit in limits.items():
     value=float(sample.get(key,0))
-    if (value < limit) if key=="fps" else (value > limit):
+    exceeded = value < limit if key=="fps" else value > limit
+    if exceeded:
         failed.append(f"{key}={value} (limit {'>=' if key=='fps' else '<='} {limit})")
 if failed:
     raise SystemExit("Android performance budget exceeded: "+"; ".join(failed))

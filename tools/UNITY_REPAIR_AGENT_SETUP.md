@@ -51,3 +51,13 @@ Enter one concrete task in the required Task field. The workflow asks five role-
 It uploads a `fourth-clause-team-review` artifact containing their separate recommendations and acceptance criteria. It is advisory only: it does not modify project files, create 3D assets, or merge code. The Director must choose one bounded implementation task after reviewing the report.
 
 This workflow uses the same `OPENAI_API_KEY` secret listed above. If the secret is missing, the specialist run stops and no team report is produced.
+
+## Daily unattended operation
+
+Two scheduled workflows are configured:
+- `.github/workflows/autonomous-daily-director.yml`: daily at 03:17 UTC. Runs the five specialist reviewers in parallel and uploads a daily prioritized engineering report.
+- `.github/workflows/unity-repair-agent.yml`: daily at 03:47 UTC. Checks for a failed Unity CI run and may open a narrow repair PR.
+
+Both workflows require the `OPENAI_API_KEY` repository secret. Without it, no model-powered work is performed. The daily director is advisory and produces a report; it does not autonomously implement new gameplay features. The repair agent only proposes a bounded repair for a detected Unity CI failure. Neither workflow merges changes.
+
+For repair PRs to trigger CI automatically, configure `REPAIR_BOT_TOKEN` with the permissions above. For actual Unity Editor compilation and tests, configure a valid `UNITY_LICENSE` secret in the Unity CI workflow. Add billing limits to the OpenAI API project before enabling unattended runs.

@@ -58,7 +58,7 @@ namespace FourthClause
             signalGreenMaterial ??= MakeMaterial("Traffic signal green lens", new Color(.025f,.42f,.12f), 0f, .25f);
             int half = blockCount / 2;
             float extent = blockCount * blockSpacing;
-            var ground=CreatePrimitive("City ground", PrimitiveType.Cube, new Vector3(0,-.8f,0), new Vector3(extent*2,.8f,extent*2), new Color(.16f,.19f,.17f));
+            var ground=CreatePrimitive("City ground", PrimitiveType.Cube, new Vector3(0,-.8f,0), new Vector3(extent*2,.8f,extent*2), MakeMaterial("City ground", new Color(.16f,.19f,.17f), 0f, .9f));
             ground.isStatic=true;
             for (int i=-half;i<=half;i++)
             {

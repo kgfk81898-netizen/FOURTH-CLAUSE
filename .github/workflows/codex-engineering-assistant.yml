@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: codex-engineering-\${{ github.ref }}-\${{ inputs.target_ref }}
+  group: codex-engineering-${{ github.ref }}-${{ inputs.target_ref }}
   cancel-in-progress: false
 
 jobs:
@@ -31,7 +31,7 @@ jobs:
       - name: Checkout requested branch
         uses: actions/checkout@v5
         with:
-          ref: \${{ inputs.target_ref }}
+          ref: ${{ inputs.target_ref }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -39,7 +39,7 @@ jobs:
         id: codex
         uses: openai/codex-action@v1
         with:
-          openai-api-key: \${{ secrets.OPENAI_API_KEY }}
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
           safety-strategy: drop-sudo
           permission-profile: ":workspace"
           output-file: codex-report.md
@@ -50,7 +50,7 @@ jobs:
             package.json, and Android workflow files.
 
             Task from repository owner:
-            \${{ inputs.task }}
+            ${{ inputs.task }}
 
             Rules:
             - Do not assume UnityProject is the shipped Android game; the shipped path is
@@ -76,7 +76,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: codex-proposal-\${{ github.run_id }}
+          name: codex-proposal-${{ github.run_id }}
           path: |
             codex.patch
             codex-status.txt
@@ -95,12 +95,12 @@ jobs:
       - name: Checkout requested branch
         uses: actions/checkout@v5
         with:
-          ref: \${{ inputs.target_ref }}
+          ref: ${{ inputs.target_ref }}
 
       - name: Download Codex proposal
         uses: actions/download-artifact@v4
         with:
-          name: codex-proposal-\${{ github.run_id }}
+          name: codex-proposal-${{ github.run_id }}
           path: codex-proposal
 
       - name: Apply AI patch if one exists
@@ -123,7 +123,7 @@ jobs:
         if: steps.patch.outputs.changed == 'true'
         uses: peter-evans/create-pull-request@v7
         with:
-          branch: codex/ai-maintenance-\${{ github.run_id }}
+          branch: codex/ai-maintenance-${{ github.run_id }}
           delete-branch: true
           title: "AI proposal: FOURTH CLAUSE engineering improvements"
           body-path: codex-report.md

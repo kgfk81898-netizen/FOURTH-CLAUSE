@@ -33,10 +33,31 @@
       <div class="actionButtons"><button class="interact" id="touchInteract">INTERACT</button><button class="vehicleButton" id="vehicleButton">ENTER / EXIT VEHICLE</button><button class="vehicleButton" id="buildingButton">ENTER / EXIT BUILDING</button></div>
     </div>
     <div class="toast" id="toast"></div>
-    <section class="chapterBriefing" id="chapterBriefing"><div class="chapter-card"><div class="eyebrow">FOURTH CLAUSE / ACT II — THE FUNNEL</div><h2>THE ICELAND DIVERSION</h2><p class="chapter-location">KEFLAVÍK INTERNATIONAL AIRPORT — HANGAR 885</p><p>Fourteen minutes into the severance window, Air Force Two is diverted from its route and lands in Iceland. A sealed continuity case and an unexplained avionics fault place the Vice President inside a second layer of the crisis.</p><p class="chapter-lead">PARALLEL INTELLIGENCE LEAD: MERIDIAN SOVEREIGN RISK ADVISORY — PARADEPLATZ, ZURICH.</p><p>Dr. Helena Vogt is monitoring the same four-hour clock from Meridian’s boardroom. The Washington incident is not isolated.</p><button id="startHangar">BEGIN ICELAND OPERATION</button><button id="closeBriefing">CLOSE BRIEFING</button></div></section>\n    <section class="extractionScene" id="extractionScene"><div class="scene-card"><div class="eyebrow">ROCK CREEK PARKWAY / EXTRACTION</div><small id="sceneProgress">01 / 04</small><h2 id="sceneSpeaker">RADIO</h2><p id="sceneLine"></p><button id="sceneContinue">CONTINUE</button></div></section>\n    <section class="end" id="end"><div class="start-card"><div class="eyebrow">FOURTH CLAUSE / MISSION 01</div><h2 id="endTitle">OPERATION COMPLETE</h2><p id="endCopy"></p><button id="nextChapterButton" style="display:none">VIEW NEXT OPERATION</button><button onclick="location.reload()">RESTART OPERATION</button></div></section>
+    <section class="chapterBriefing" id="chapterBriefing"><div class="chapter-card"><div class="eyebrow">FOURTH CLAUSE / ACT II — THE FUNNEL</div><h2>THE ICELAND DIVERSION</h2><p class="chapter-location">KEFLAVÍK INTERNATIONAL AIRPORT — HANGAR 885</p><p>Fourteen minutes into the severance window, Air Force Two is diverted from its route and lands in Iceland. A sealed continuity case and an unexplained avionics fault place the Vice President inside a second layer of the crisis.</p><p class="chapter-lead">PARALLEL INTELLIGENCE LEAD: MERIDIAN SOVEREIGN RISK ADVISORY — PARADEPLATZ, ZURICH.</p><p>Dr. Helena Vogt is monitoring the same four-hour clock from Meridian’s boardroom. The Washington incident is not isolated.</p><button id="startHangar">BEGIN ICELAND OPERATION</button><button id="closeBriefing">CLOSE BRIEFING</button></div></section>
+    <section class="extractionScene" id="extractionScene"><div class="scene-card"><div class="eyebrow">ROCK CREEK PARKWAY / EXTRACTION</div><small id="sceneProgress">01 / 04</small><h2 id="sceneSpeaker">RADIO</h2><p id="sceneLine"></p><button id="sceneContinue">CONTINUE</button></div></section>
+    <section class="end" id="end"><div class="start-card"><div class="eyebrow">FOURTH CLAUSE / MISSION 01</div><h2 id="endTitle">OPERATION COMPLETE</h2><p id="endCopy"></p><button id="nextChapterButton" style="display:none">VIEW NEXT OPERATION</button><button onclick="location.reload()">RESTART OPERATION</button></div></section>
     <div class="start" id="start"><div class="start-card"><div class="eyebrow">WASHINGTON, D.C. — 01:44 EST</div><h2>THE FOUR-HOUR WINDOW</h2><p>A convoy has been hit on Rock Creek Parkway. Cole Mercer must recover the evidence before the statutory severance window expires.</p><button id="begin">ENTER OPERATION</button><small>Desktop: click to capture mouse. Mobile: use directional controls.</small></div></div>
   </main>
     <div id="rotateNotice" role="status"><div class="rotate-card"><div class="rotate-icon">↻</div><strong>أدر هاتفك أفقياً</strong><span>هذه اللعبة مصممة للعرض الأفقي.</span></div></div>
+
+  <div id="bootError" role="alert" style="display:none;position:fixed;z-index:20000;inset:12px;background:#111b24;color:#f4eee2;border:2px solid #c69a50;padding:22px;overflow:auto;font:16px/1.6 Arial,sans-serif;direction:rtl;text-align:right">
+    <h2 style="margin-top:0">تعذر تشغيل اللعبة</h2>
+    <p id="bootErrorText">لم يبدأ محرك اللعبة. تحقق من اتصال الإنترنت ثم أعد تحميل الصفحة.</p>
+    <p>إذا استمرت المشكلة، أرسل صورة هذه الرسالة.</p>
+    <button onclick="location.reload()" style="padding:12px 18px;background:#c69a50;border:0;font-weight:bold">إعادة المحاولة</button>
+  </div>
+  <script>
+    (function(){
+      function showBootError(message){
+        var box=document.getElementById('bootError');
+        var text=document.getElementById('bootErrorText');
+        if(box&&text){text.textContent=message;box.style.display='block';}
+      }
+      window.addEventListener('error',function(e){showBootError('فشل تحميل أو تشغيل أحد ملفات اللعبة: '+(e.message||'خطأ JavaScript غير معروف'));});
+      window.addEventListener('unhandledrejection',function(e){showBootError('فشل تحميل مورد تحتاجه اللعبة: '+String(e.reason||'خطأ غير معروف'));});
+      setTimeout(function(){if(!window.__FOURTH_CLAUSE_READY__)showBootError('لم يكتمل تحميل محرك اللعبة خلال 12 ثانية. قد يكون السبب اتصال الإنترنت أو حظر تحميل Three.js أو عدم دعم WebGL في المتصفح.');},12000);
+    })();
+  </script>
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>

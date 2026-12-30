@@ -11,6 +11,10 @@ namespace FourthClause
         [SerializeField] private Material roadMaterial, sidewalkMaterial, facadeMaterial, glassMaterial;
         [SerializeField] private Material entranceMaterial;
         [SerializeField] private Material streetFurnitureMaterial;
+        [SerializeField] private Material signalHousingMaterial;
+        [SerializeField] private Material signalRedMaterial;
+        [SerializeField] private Material signalAmberMaterial;
+        [SerializeField] private Material signalGreenMaterial;
 
         private void Start()
         {
@@ -48,6 +52,10 @@ namespace FourthClause
             glassMaterial ??= MakeMaterial("Blue glass", new Color(.055f,.12f,.16f), .72f, .2f);
             entranceMaterial ??= MakeMaterial("Dark entrance metal", new Color(.055f,.065f,.07f), .28f, .48f);
             streetFurnitureMaterial ??= MakeMaterial("Street furniture charcoal", new Color(.12f,.14f,.15f), .32f, .58f);
+            signalHousingMaterial ??= MakeMaterial("Traffic signal housing", new Color(.025f,.03f,.035f), .25f, .5f);
+            signalRedMaterial ??= MakeMaterial("Traffic signal red lens", new Color(.55f,.025f,.018f), 0f, .25f);
+            signalAmberMaterial ??= MakeMaterial("Traffic signal amber lens", new Color(.65f,.28f,.015f), 0f, .25f);
+            signalGreenMaterial ??= MakeMaterial("Traffic signal green lens", new Color(.025f,.42f,.12f), 0f, .25f);
             int half = blockCount / 2;
             float extent = blockCount * blockSpacing;
             var ground=CreatePrimitive("City ground", PrimitiveType.Cube, new Vector3(0,-.8f,0), new Vector3(extent*2,.8f,extent*2), new Color(.16f,.19f,.17f));
@@ -62,6 +70,7 @@ namespace FourthClause
             }
             CreateRoadMarkings(extent);
             CreateStreetLights(extent);
+            CreateTrafficSignals(extent);
             for(int x=-half;x<half;x++)
             for(int z=-half;z<half;z++)
                 BuildBlock((x+.5f)*blockSpacing,(z+.5f)*blockSpacing,blockSpacing-15f);
@@ -153,6 +162,41 @@ namespace FourthClause
                 new Vector3(.38f,.16f,.62f),streetFurnitureMaterial);
             lamp.transform.rotation=rotation;
             lamp.isStatic=true;
+        }
+
+        private void CreateTrafficSignals(float extent)
+        {
+            int half=blockCount/2;
+            for(int x=-half;x<=half;x++)
+            for(int z=-half;z<=half;z++)
+            {
+                Vector3 intersection=new Vector3(x*blockSpacing,0f,z*blockSpacing);
+                AddTrafficSignal(intersection+new Vector3(7.2f,0f,7.2f),Quaternion.Euler(0,180f,0));
+                AddTrafficSignal(intersection+new Vector3(-7.2f,0f,-7.2f),Quaternion.Euler(0,0f,0));
+            }
+        }
+
+        private void AddTrafficSignal(Vector3 position,Quaternion rotation)
+        {
+            var pole=CreatePrimitive("Traffic signal pole",PrimitiveType.Cylinder,
+                position+new Vector3(0,2.0f,0),new Vector3(.09f,2.0f,.09f),streetFurnitureMaterial);
+            pole.isStatic=true;
+
+            var housing=CreatePrimitive("Traffic signal housing",PrimitiveType.Cube,
+                position+rotation*new Vector3(0,4.0f,.12f),new Vector3(.48f,1.25f,.28f),signalHousingMaterial);
+            housing.transform.rotation=rotation;
+            housing.isStatic=true;
+
+            AddSignalLens(position,rotation,new Vector3(0,4.38f,.275f),signalRedMaterial,"Red");
+            AddSignalLens(position,rotation,new Vector3(0,4.0f,.275f),signalAmberMaterial,"Amber");
+            AddSignalLens(position,rotation,new Vector3(0,3.62f,.275f),signalGreenMaterial,"Green");
+        }
+
+        private void AddSignalLens(Vector3 origin,Quaternion rotation,Vector3 localOffset,Material material,string label)
+        {
+            var lens=CreatePrimitive("Traffic signal "+label,PrimitiveType.Sphere,
+                origin+rotation*localOffset,new Vector3(.22f,.22f,.08f),material);
+            lens.isStatic=true;
         }
 
         private void BuildBlock(float x,float z,float size)

@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import os
 import re
-import shutil
 import subprocess
 import sys
 import time
@@ -42,7 +41,7 @@ def main() -> int:
 
         env = os.environ.copy()
         env["TEAM_TASK"] = (
-            task + f"\\n\\nSESSION INSTRUCTION: This is review cycle {cycle}. "
+            task + f"\n\nSESSION INSTRUCTION: This is review cycle {cycle}. "
             "Reinspect the current checked-out repository state. Identify what changed "
             "since the prior cycle if prior reports are available in ai-team-session. "
             "Do not claim that any proposed change was implemented unless it exists in the repository."
@@ -53,14 +52,14 @@ def main() -> int:
         )
         report = ROOT / "team-review.md"
         report_text = report.read_text(encoding="utf-8") if report.exists() else (
-            "No team-review.md was produced.\\n"
+            "No team-review.md was produced.\n"
         )
         cycle_path = OUT / f"cycle-{cycle:02d}-{stamp}.md"
         cycle_path.write_text(
-            f"# Cycle {cycle}\\n\\n"
-            f"Exit code: {result.returncode}\\n\\n"
-            f"## Runner output\\n\\n```text\\n{result.stdout}\\n{result.stderr}\\n```\\n\\n"
-            f"## Specialist report\\n\\n{report_text}",
+            f"# Cycle {cycle}\n\n"
+            f"Exit code: {result.returncode}\n\n"
+            f"## Runner output\n\n```text\n{result.stdout}\n{result.stderr}\n```\n\n"
+            f"## Specialist report\n\n{report_text}",
             encoding="utf-8"
         )
         index.append(f"- Cycle {cycle}: [{cycle_path.name}]({cycle_path.name}) (exit {result.returncode})")
@@ -70,9 +69,9 @@ def main() -> int:
 
         combined = OUT / "SESSION-INDEX.md"
         combined.write_text(
-            "# FOURTH CLAUSE — Five-hour AI team session\\n\\n"
-            f"Started: {datetime.fromtimestamp(started, timezone.utc).isoformat()}\\n\\n"
-            + "\\n".join(index) + "\\n",
+            "# FOURTH CLAUSE — Five-hour AI team session\n\n"
+            f"Started: {datetime.fromtimestamp(started, timezone.utc).isoformat()}\n\n"
+            + "\n".join(index) + "\n",
             encoding="utf-8"
         )
 
@@ -82,14 +81,15 @@ def main() -> int:
             print("Stopping: provider returned a quota/rate-limit error. Check API billing/limits.", flush=True)
             return 3
 
-        if time.monotonic() + INTERVAL_SECONDS >= deadline:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
             break
-        time.sleep(INTERVAL_SECONDS)
+        time.sleep(min(INTERVAL_SECONDS, remaining))
 
     elapsed = int(time.monotonic() - started)
     (OUT / "SESSION-INDEX.md").write_text(
         (OUT / "SESSION-INDEX.md").read_text(encoding="utf-8")
-        + f"\\nElapsed seconds: {elapsed}\\n",
+        + f"\nElapsed seconds: {elapsed}\n",
         encoding="utf-8"
     )
     print(f"Session finished after {elapsed} seconds and {cycle} review cycles.", flush=True)

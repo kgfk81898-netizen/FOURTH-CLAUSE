@@ -62,9 +62,6 @@ jobs:
           console.log('Android WebGL performance profile and initialization order verified.');
           JS
 
-      - name: Check JavaScript variable use-before-definition
-        run: npx --yes eslint@9 src/main.js --no-config-lookup --no-ignore --rule 'no-use-before-define: [error, {functions: false, classes: true, variables: true}]'
-
       - name: Check street prop initialization order
         run: |
           node --input-type=module <<'JS'

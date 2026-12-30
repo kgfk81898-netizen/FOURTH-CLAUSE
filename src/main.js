@@ -225,6 +225,35 @@ const spire=new THREE.Mesh(new THREE.CylinderGeometry(.18,.32,3,8),mat(0xaaa395)
 function tree(x,z){let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.25,2.6,7),mat(0x49382a));trunk.position.set(x,1.3,z);scene.add(trunk);let crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.6,1),mat(0x263c32));crown.position.set(x,3.5,z);crown.scale.set(1,1.25,1);crown.castShadow=true;scene.add(crown)}
 for(let z=-65;z<70;z+=8){tree(-14-Math.sin(z)*2,z);tree(14+Math.cos(z)*2,z)}
 // Parked convoy vehicles: environmental landmarks, not combat targets.
+
+// Traffic signal network at major avenue intersections.
+const trafficSignals=[];
+function trafficSignal(x,z,rotation=0){
+ const g=new THREE.Group(),poleMat=mat(0x252c31,.55),housing=mat(0x11171c,.55);
+ const pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,5.2,8),poleMat);pole.position.y=2.6;g.add(pole);
+ const arm=new THREE.Mesh(new THREE.BoxGeometry(1.2,.1,.1),poleMat);arm.position.set(.48,4.8,0);g.add(arm);
+ const boxMesh=new THREE.Mesh(new THREE.BoxGeometry(.48,1.25,.38),housing);boxMesh.position.set(.48,4.05,0);g.add(boxMesh);
+ const lamps=[];
+ for(let i=0;i<3;i++){
+  const color=[0xd84b43,0xd9b34e,0x55b978][i];
+  const lamp=new THREE.Mesh(new THREE.SphereGeometry(.115,10,8),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.25}));
+  lamp.position.set(.48,4.43-i*.38,.205);g.add(lamp);lamps.push(lamp);
+ }
+ g.position.set(x,0,z);g.rotation.y=rotation;scene.add(g);trafficSignals.push({lamps,phase:trafficSignals.length*2.7});
+}
+for(let q=-5;q<=5;q+=2)for(let k=-5;k<=5;k+=2){
+ const x=q*BLOCK_SPACING,z=k*BLOCK_SPACING;
+ if(Math.abs(x)<55&&Math.abs(z)<55)continue;
+ trafficSignal(x+7,z+7,(q+k)%2?Math.PI/2:0);
+}
+function updateTrafficSignals(now){
+ for(const sig of trafficSignals){
+  const phase=((now*.001+sig.phase)%12+12)%12;
+  const active=phase<5?0:phase<6?1:2;
+  sig.lamps.forEach((lamp,i)=>{const on=i===active;lamp.material.emissiveIntensity=on?1.8:.12;lamp.scale.setScalar(on?1.15:1)});
+ }
+}
+
 // Parked vehicles with a simple enter/exit driving system.
 function createVehicle(x,z,color){
  const g=new THREE.Group(),bodyMat=mat(color,.42);
@@ -370,6 +399,7 @@ $('#vehicleButton').addEventListener('pointerdown',e=>{e.preventDefault();toggle
 function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.05);last=now;if(started&&missionState==='active'){remaining=Math.max(0,remaining-dt);if(remaining<=0){finishMission(false)}let s=Math.floor(remaining);$('#clock').textContent=[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(v=>String(v).padStart(2,'0')).join(':');let f=(keys.KeyW||keys.ArrowUp||move.forward?1:0)-(keys.KeyS||keys.ArrowDown||move.back?1:0),r=(keys.KeyD||keys.ArrowRight||move.right?1:0)-(keys.KeyA||keys.ArrowLeft||move.left?1:0);const beforeX=player.position.x,beforeZ=player.position.z;let dir=new THREE.Vector3(r,0,-f);if(driving&&activeCar){const throttle=f;const steer=r;carSpeed=THREE.MathUtils.clamp(carSpeed+throttle*dt*12,-9,18);carSpeed*=Math.pow(.94,dt*60);carYaw-=steer*dt*1.6*(Math.abs(carSpeed)/18);activeCar.rotation.y=carYaw;activeCar.position.x+=Math.sin(carYaw)*carSpeed*dt;activeCar.position.z-=Math.cos(carYaw)*carSpeed*dt;player.position.copy(activeCar.position)}else if(dir.lengthSq()>0){dir.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);player.position.addScaledVector(dir,dt*6);player.rotation.y=Math.atan2(-dir.x,-dir.z)}const nextX=THREE.MathUtils.clamp(player.position.x,-CITY_LIMIT,CITY_LIMIT),nextZ=THREE.MathUtils.clamp(player.position.z,-CITY_LIMIT,CITY_LIMIT);
  const blocked=cityObstacles.some(o=>nextX>.0+o.minX&&nextX<o.maxX&&nextZ>o.minZ&&nextZ<o.maxZ);
  if(!blocked){player.position.x=nextX;player.position.z=nextZ;if(driving&&activeCar)activeCar.position.set(nextX,0,nextZ)}else{player.position.x=beforeX;player.position.z=beforeZ;if(driving&&activeCar){activeCar.position.set(beforeX,0,beforeZ);carSpeed=0}}
+ updateTrafficSignals(now);
  traffic.forEach(v=>{v.group.position.z+=dt*v.speed*v.direction;if(v.group.position.z>235)v.group.position.z=-235;if(v.group.position.z< -235)v.group.position.z=235;});
  pedestrians.forEach(p=>{p.group.position.z=p.originZ+Math.sin(now*.00035+p.phase)*3.5;p.group.position.x=p.originX+Math.sin(now*.00022+p.phase)*.8;});
  items.forEach(it=>{if(!it.found){it.group.rotation.y+=dt*.8;it.core.position.y=.9+Math.sin(now*.002)*.12}});if(extraction.visible){extraction.rotation.y+=dt*.35;if(player.position.distanceTo(extraction.position)<2.8){finishMission(true)}}}let target=new THREE.Vector3(player.position.x,driving?2.2:1.5,player.position.z);let offset=new THREE.Vector3(0,driving?5.2:3.1,driving?10:7.2).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.lerp(target.clone().add(offset),.12);camera.lookAt(target.clone().add(new THREE.Vector3(0,.25,0)));renderer.render(scene,camera)}

@@ -109,3 +109,6 @@
  .intel{width:180px}
  .panel-footer{display:none}
 }
+
+.evidence-node.secured{background:linear-gradient(90deg,#78b995,#c4e1c9);box-shadow:0 0 10px rgba(120,185,149,.42)}
+.evidence-node{transition:background .25s,box-shadow .25s}

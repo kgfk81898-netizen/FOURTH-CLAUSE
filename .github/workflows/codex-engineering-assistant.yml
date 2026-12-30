@@ -128,7 +128,7 @@ jobs:
         if: steps.patch.outputs.changed == 'true'
         uses: peter-evans/create-pull-request@v7
         with:
-          branch: codex/ai-maintenance-${{ github.run_id }}
+          branch: codex/ai-maintenance
           delete-branch: true
           title: "AI proposal: FOURTH CLAUSE engineering improvements"
           body-path: codex-report.md

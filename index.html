@@ -6,9 +6,6 @@
   <meta name="theme-color" content="#080d13">
   <title>FOURTH CLAUSE — Washington Incident</title>
   <link rel="stylesheet" href="./style.css">
-  <script type="importmap">
-    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}
-  </script>
 </head>
 <body>
   <main id="game">
@@ -55,7 +52,7 @@
       }
       window.addEventListener('error',function(e){showBootError('فشل تحميل أو تشغيل أحد ملفات اللعبة: '+(e.message||'خطأ JavaScript غير معروف'));});
       window.addEventListener('unhandledrejection',function(e){showBootError('فشل تحميل مورد تحتاجه اللعبة: '+String(e.reason||'خطأ غير معروف'));});
-      setTimeout(function(){if(!window.__FOURTH_CLAUSE_READY__)showBootError('لم يكتمل تحميل محرك اللعبة خلال 12 ثانية. قد يكون السبب اتصال الإنترنت أو حظر تحميل Three.js أو عدم دعم WebGL في المتصفح.');},12000);
+      setTimeout(function(){if(!window.__FOURTH_CLAUSE_READY__)showBootError('لم يكتمل تحميل محرك اللعبة خلال 24 ثانية. قد يكون السبب اتصال الإنترنت أو حظر تحميل Three.js أو عدم دعم WebGL في المتصفح.');},24000);
     })();
   </script>
   <script type="module" src="./src/main.js?v=20261229-2"></script>

@@ -181,6 +181,62 @@ for(let x=-8;x<=8;x+=2.1){
  stripe.position.set(x,.105,-4);scene.add(stripe);
 }
 
+// ARCHITECTURAL STREET-FRONT PASS — ground-level facades, not distant skyline blocks.
+function streetFrontBuilding(x,z,side,variant=0){
+ const g=new THREE.Group();g.position.set(x,0,z);
+ // Rotate each frontage toward the roadway so windows and entrances face the player.
+ g.rotation.y=side<0?Math.PI/2:-Math.PI/2;
+ const stone=mat([0xaaa397,0x8e918e,0x9c907e,0x85898a][variant%4],.9);
+ const pale=mat(0xc9c0ae,.82),darkFrame=mat(0x303a40,.55);
+ const glassFront=new THREE.MeshStandardMaterial({color:0x304958,metalness:.32,roughness:.25,emissive:0x142b35,emissiveIntensity:.28});
+ const bronze=mat(0x7c6847,.58),doorGlass=new THREE.MeshStandardMaterial({color:0x172c35,metalness:.42,roughness:.2});
+ const width=14,depth=9,height=15+(variant%3)*3;
+ const shell=new THREE.Mesh(new THREE.BoxGeometry(width,height,depth),stone);shell.position.y=height/2;g.add(shell);
+ const plinth=new THREE.Mesh(new THREE.BoxGeometry(width+.35,1.05,depth+.35),dark);plinth.position.y=.53;g.add(plinth);
+ const cornice=new THREE.Mesh(new THREE.BoxGeometry(width+.7,.48,depth+.7),pale);cornice.position.y=height+.12;g.add(cornice);
+ // Strong vertical masonry piers and floor string-courses.
+ for(const xx of [-6.65,-3.35,0,3.35,6.65]){
+  const pier=new THREE.Mesh(new THREE.BoxGeometry(.28,height-.8,.25),pale);pier.position.set(xx,height/2,depth/2+.08);g.add(pier);
+ }
+ for(let floor=1;floor<Math.floor(height/3);floor++){
+  const band=new THREE.Mesh(new THREE.BoxGeometry(width+.16,.12,.28),pale);band.position.set(0,floor*3,depth/2+.1);g.add(band);
+ }
+ // Ground-floor glazed storefront bays with visible frames and transoms.
+ for(let bay=0;bay<4;bay++){
+  const bx=-5.1+bay*3.4;
+  const frame=new THREE.Mesh(new THREE.BoxGeometry(2.75,2.65,.22),darkFrame);frame.position.set(bx,2.15,depth/2+.18);g.add(frame);
+  const pane=new THREE.Mesh(new THREE.BoxGeometry(2.42,2.32,.08),glassFront);pane.position.set(bx,2.15,depth/2+.31);g.add(pane);
+  const mullion=new THREE.Mesh(new THREE.BoxGeometry(.07,2.3,.09),bronze);mullion.position.set(bx,2.15,depth/2+.37);g.add(mullion);
+  const transom=new THREE.Mesh(new THREE.BoxGeometry(2.45,.09,.1),pale);transom.position.set(bx,3.12,depth/2+.38);g.add(transom);
+ }
+ const entrance=new THREE.Mesh(new THREE.BoxGeometry(1.55,3.1,.24),darkFrame);entrance.position.set(0,1.65,depth/2+.22);g.add(entrance);
+ const entranceGlass=new THREE.Mesh(new THREE.BoxGeometry(1.25,2.75,.08),doorGlass);entranceGlass.position.set(0,1.65,depth/2+.37);g.add(entranceGlass);
+ const canopy=new THREE.Mesh(new THREE.BoxGeometry(3.2,.18,1.05),bronze);canopy.position.set(0,3.45,depth/2+.58);g.add(canopy);
+ // Repeated upper windows: deep frames, sill and lintel pieces.
+ const upperRows=Math.floor((height-4)/3.15);
+ for(let row=0;row<upperRows;row++)for(let col=0;col<5;col++){
+  const wx=-5.2+col*2.6,wy=4.4+row*3.05;
+  const frame=new THREE.Mesh(new THREE.BoxGeometry(1.38,1.72,.16),darkFrame);frame.position.set(wx,wy,depth/2+.14);g.add(frame);
+  const pane=new THREE.Mesh(new THREE.BoxGeometry(1.12,1.46,.07),glassFront);pane.position.set(wx,wy,depth/2+.24);g.add(pane);
+  const sill=new THREE.Mesh(new THREE.BoxGeometry(1.55,.13,.32),pale);sill.position.set(wx,wy-.91,depth/2+.2);g.add(sill);
+  const lintel=new THREE.Mesh(new THREE.BoxGeometry(1.55,.12,.28),pale);lintel.position.set(wx,wy+.91,depth/2+.2);g.add(lintel);
+ }
+ // Roof parapet and mechanical plant visible from the raised third-person camera.
+ const parapet=new THREE.Mesh(new THREE.BoxGeometry(width+.25,.9,depth+.25),pale);parapet.position.y=height+.75;g.add(parapet);
+ for(let n=0;n<3;n++){
+  const unit=new THREE.Mesh(new THREE.BoxGeometry(1.8,.9,1.4),darkFrame);unit.position.set(-4+n*4,height+1.2,-1);g.add(unit);
+ }
+ g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+ scene.add(g);
+ cityObstacles.push({minX:x-5.1,maxX:x+5.1,minZ:z-8,maxZ:z+8});
+ return g;
+}
+streetFrontBuilding(-20,-11,-1,0);
+streetFrontBuilding(20,-11,1,1);
+streetFrontBuilding(-21,23,-1,2);
+streetFrontBuilding(21,23,1,3);
+
+
 for(let z=-62;z<=62;z+=16){streetLamp(-12.8,z);streetLamp(12.8,z)}
 // EXPANDED OPEN-WORLD DISTRICTS — Washington-inspired procedural grid.
 const CITY_LIMIT=220,BLOCK_SPACING=20;

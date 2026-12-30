@@ -20,7 +20,7 @@ except Exception as exc:
     errors.append(f"Cannot parse Packages/manifest.json: {exc}")
 
 version = (ROOT / "ProjectSettings/ProjectVersion.txt").read_text(encoding="utf-8")
-check(bool(re.search(r"m_EditorVersion:\\s*6000\\.0\\.32f1", version)),
+check(bool(re.search(r"m_EditorVersion:\s*6000\.0\.32f1", version)),
       "Unity editor version is pinned to 6000.0.32f1",
       "Unity editor version is missing or differs from workflow")
 
@@ -31,7 +31,7 @@ check(scene_meta.exists(), "Main scene .meta exists", "Missing Main.unity.meta")
 if scene.exists() and scene_meta.exists():
     scene_text = scene.read_text(encoding="utf-8")
     meta_text = scene_meta.read_text(encoding="utf-8")
-    guid_match = re.search(r"^guid:\\s*([0-9a-f]{32})\\s*$", meta_text, re.M)
+    guid_match = re.search(r"^guid:\s*([0-9a-f]{32})\s*$", meta_text, re.M)
     check(bool(guid_match), "Main scene has a valid GUID", "Main scene meta has no valid 32-character GUID")
     if guid_match:
         build_settings = (ROOT / "ProjectSettings/EditorBuildSettings.asset").read_text(encoding="utf-8")
@@ -62,7 +62,7 @@ if scene.exists():
     scene_text = scene.read_text(encoding="utf-8")
     boot_meta = Path(str(script_paths[0]) + ".meta")
     if boot_meta.exists():
-        boot_guid = re.search(r"^guid:\\s*([0-9a-f]{32})\\s*$", boot_meta.read_text(encoding="utf-8"), re.M)
+        boot_guid = re.search(r"^guid:\s*([0-9a-f]{32})\s*$", boot_meta.read_text(encoding="utf-8"), re.M)
         check(bool(boot_guid) and boot_guid.group(1) in scene_text,
               "Main scene references RuntimeBootstrap script",
               "Main scene does not reference RuntimeBootstrap script GUID")

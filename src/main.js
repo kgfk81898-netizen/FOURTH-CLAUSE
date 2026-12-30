@@ -107,7 +107,7 @@ function facadeBuilding(x,z,w,d,h,style=0){
  cityObstacles.push({minX:x-w/2-1,maxX:x+w/2+1,minZ:z-d/2-1,maxZ:z+d/2+1});
  const palette=[0xaaa397,0x858b8c,0x9c9384,0x747c80,0xb1aa9c];
  const shell=mat(palette[style%palette.length],.88),trim=mat(0xc5bba9,.78),base=mat(0x625f58,.92);
- const winMat=new THREE.MeshStandardMaterial({color:0x243b49,metalness:.28,roughness:.3,emissive:0x182733,emissiveIntensity:.22});
+ const winMat=new THREE.MeshPhysicalMaterial({color:0x172b37,metalness:.72,roughness:.16,clearcoat:.9,clearcoatRoughness:.1,emissive:0x101c25,emissiveIntensity:.14});
  const floors=Math.max(3,Math.floor((h-2)/2.15)),cols=Math.max(3,Math.floor(w/1.65));
  // Broad stone plinth and steps.
  addMesh(new THREE.BoxGeometry(w+.8,.75,d+.8),base,x,.38,z);
@@ -377,7 +377,7 @@ function districtBuilding(x,z,w,d,h,style){
  const group=new THREE.Group();group.position.set(x,0,z);
  const colors=[0xaaa397,0x858b8c,0x9c9384,0x747c80,0xb1aa9c];
  const stone=mat(colors[style%5],.86),trim=mat(0xc8bdab,.72),dark=mat(0x343b3d,.48);
- const glass=new THREE.MeshStandardMaterial({color:0x263f4b,metalness:.42,roughness:.24,emissive:0x101f29,emissiveIntensity:.18});
+ const glass=new THREE.MeshPhysicalMaterial({color:0x182e3b,metalness:.7,roughness:.17,clearcoat:.85,clearcoatRoughness:.1,emissive:0x0c1820,emissiveIntensity:.12});
  const shell=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),stone);
  shell.position.y=h/2;shell.castShadow=true;shell.receiveShadow=true;group.add(shell);
  // Repeated recessed-looking window bays on all four elevations.

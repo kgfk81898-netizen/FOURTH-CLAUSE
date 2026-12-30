@@ -15,13 +15,24 @@
       <div class="clock"><small>STATUTORY WINDOW</small><strong id="clock">04:00:00</strong></div>
     </header>
     <section class="mission">
-      <div class="eyebrow">MISSION 01 / ROCK CREEK PARKWAY</div>
+      <div class="panel-kicker"><span class="live-dot"></span> LIVE OPERATION <span class="panel-code">FC / 01</span></div>
+      <div class="eyebrow">MISSION 01 · ROCK CREEK PARKWAY</div>
       <h1>Recover the evidence</h1>
       <p id="objective">Search the incident perimeter. Secure all three evidence items.</p>
+      <div class="mission-divider"></div>
+      <div class="mission-meta"><span>PRIMARY TASK</span><strong>FIELD RECOVERY</strong></div>
+      <div class="progress-label"><span>RECOVERY PROGRESS</span><b id="count">0 / 3</b></div>
       <div class="progress"><span id="progress"></span></div>
-      <div class="count"><b id="count">0</b> / 3 ITEMS SECURED</div>
+      <div class="evidence-track"><span class="evidence-node" aria-label="Evidence one"></span><span class="evidence-node" aria-label="Evidence two"></span><span class="evidence-node" aria-label="Evidence three"></span></div>
+      <div class="panel-footer"><span>CLASSIFICATION: RESTRICTED</span><span>WASHINGTON FIELD UNIT</span></div>
     </section>
-    <section class="intel" id="intel"><div class="eyebrow">FIELD INTELLIGENCE</div><p>INCIDENT LOG INITIALIZED</p><p>Locate the three marked evidence caches.</p></section>
+    <section class="intel" id="intel">
+      <div class="intel-heading"><div><span class="live-dot"></span><span class="eyebrow">FIELD INTELLIGENCE</span></div><span class="panel-code">SECURE / 04</span></div>
+      <div class="intel-status"><span class="status-bars"><i></i><i></i><i></i><i></i></span> ENCRYPTED CHANNEL <b>ACTIVE</b></div>
+      <p class="intel-entry"><span class="entry-time">01:44</span><span>INCIDENT LOG INITIALIZED</span></p>
+      <p class="intel-entry"><span class="entry-time">01:45</span><span>Locate the three marked evidence caches.</span></p>
+      <div class="intel-bottom"><span>COMMS LINK</span><strong>VANCE / SECURE</strong></div>
+    </section>
     <div class="hint" id="hint">W A S D / ARROWS — MOVE &nbsp; • &nbsp; MOUSE — LOOK &nbsp; • &nbsp; E — INTERACT &nbsp; • &nbsp; F — VEHICLE &nbsp; • &nbsp; G — BUILDING</div>
     <div class="crosshair">+</div>
     <div id="interactionPrompt" aria-live="polite"></div>

@@ -93,4 +93,29 @@ printf 'APK installed and launched. Screenshots: 01-launch, 02-after-start, 03-a
 test -s "$SCREENSHOTS/01-launch.png"
 test -s "$SCREENSHOTS/02-after-start.png"
 test -s "$SCREENSHOTS/03-after-controls.png"
+# Treat the emulator run as a performance test, not merely an installation test.
+python3 - <<'PY'
+from pathlib import Path
+import json, re
+p=Path("test-results/performance-telemetry.txt")
+lines=p.read_text(errors="replace").splitlines() if p.exists() else []
+samples=[]
+for line in lines:
+    match=re.search(r"\\[FOURTH_CLAUSE_PERF\\]\\s*(\\{.*\\})",line)
+    if match:
+        try: samples.append(json.loads(match.group(1)))
+        except json.JSONDecodeError: pass
+if not samples:
+    raise SystemExit("No FOURTH_CLAUSE_PERF telemetry was captured.")
+sample=samples[-1]
+print("Final renderer telemetry:",json.dumps(sample,sort_keys=True))
+limits={"fps":12.0,"drawCalls":2500,"triangles":450000,"geometries":5000}
+failed=[]
+for key,limit in limits.items():
+    value=float(sample.get(key,0))
+    if value < limit if key=="fps" else value > limit:
+        failed.append(f"{key}={value} (limit {'>=' if key=='fps' else '<='} {limit})")
+if failed:
+    raise SystemExit("Android performance budget exceeded: "+"; ".join(failed))
+PY
 echo "Android smoke test completed. Screenshots and logcat are ready."

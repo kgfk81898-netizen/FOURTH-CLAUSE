@@ -52,7 +52,7 @@ const envMaterials={
 const asphalt=mat(0x202a30),concrete=mat(0x51595b),stone=mat(0x77756d),dark=mat(0x10171c),glass= new THREE.MeshStandardMaterial({color:0x263b48,metalness:.55,roughness:.25});
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(520,520),mat(0x18251f));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 const road=new THREE.Mesh(new THREE.PlaneGeometry(18,150),asphalt);road.rotation.x=-Math.PI/2;road.position.y=.025;road.receiveShadow=true;scene.add(road);
-for(let z=-65;z<70;z+=9){if(Math.abs(z+4)<5)continue;const line=new THREE.Mesh(new THREE.BoxGeometry(.13,.025,4.2),mat(0x777f83));line.position.set(0,.045,z);scene.add(line)}
+for(let z=-65;z<70;z+=9){const nearCrosswalk=[-65,-43,-21,-4,1,23,45,67].some(crossZ=>Math.abs(z-crossZ)<6);if(nearCrosswalk)continue;const line=new THREE.Mesh(new THREE.BoxGeometry(.13,.025,4.2),mat(0x777f83));line.position.set(0,.032,z);scene.add(line)}
 function box(w,h,d,material,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
 
 // WASHINGTON, D.C. — architectural building pass.
@@ -173,9 +173,7 @@ function buildInstancedStreetLamps(){
  }
  // Keep real light sources only around the initial playable block; the rest
  // remain emissive fixtures, avoiding a large collection of overlapping lights.
- for(const z of [-21,1,23])for(const side of [-1,1]){
-  const light=new THREE.PointLight(0xd9bd89,.7,10,2);light.position.set(side*12.8+.75,4.18,z+5);scene.add(light);
- }
+ for(const z of [-43,-21,1,23,45])for(const side of [-1,1]){const light=new THREE.PointLight(0xffc982,1.55,15,1.65);light.position.set(side*12.8+.75,4.12,z+5);scene.add(light);const pool=new THREE.Mesh(new THREE.CircleGeometry(2.65,24),new THREE.MeshBasicMaterial({color:0xd5a96c,transparent:true,opacity:.075,depthWrite:false}));pool.rotation.x=-Math.PI/2;pool.position.set(side*12.8+.75,.095,z+5);scene.add(pool)}
 }
 
 function sidewalk(x,z,w,d){
@@ -860,17 +858,30 @@ function createJacob(){
 }
 const jacob=createJacob();
 const player=new THREE.Group();scene.add(player);
-const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.85,4,8),mat(0x202b34));torso.position.y=1.2;player.add(torso);
-const head=new THREE.Mesh(new THREE.SphereGeometry(.25,16,12),mat(0x9b765e));head.position.y=1.95;player.add(head);
-const legL=box(.2,.75,.24,mat(0x17212a),-.2,.42,0);const legR=box(.2,.75,.24,mat(0x17212a),.2,.42,0);player.add(legL,legR);player.position.set(0,0,8);
+const playerSkin=mat(0x8b6955,.9),playerCloth=mat(0x18232b,.88),playerArmor=mat(0x27343b,.78),playerBoots=mat(0x090f14,.85);
+const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.72,4,9),playerCloth);torso.position.y=1.2;player.add(torso);
+const vest=new THREE.Mesh(new THREE.BoxGeometry(.62,.7,.34),playerArmor);vest.position.set(0,1.22,.045);player.add(vest);
+const neck=new THREE.Mesh(new THREE.CylinderGeometry(.105,.12,.18,10),playerSkin);neck.position.y=1.68;player.add(neck);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.235,16,12),playerSkin);head.position.y=1.91;player.add(head);
+const belt=new THREE.Mesh(new THREE.BoxGeometry(.7,.12,.38),playerBoots);belt.position.y=.78;player.add(belt);
+for(const side of [-1,1]){const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),playerArmor);shoulder.position.set(side*.39,1.48,0);player.add(shoulder);const upperArm=new THREE.Mesh(new THREE.CapsuleGeometry(.095,.34,4,8),playerCloth);upperArm.position.set(side*.43,1.25,0);upperArm.rotation.z=side*.12;player.add(upperArm);const forearm=new THREE.Mesh(new THREE.CapsuleGeometry(.08,.31,4,8),playerCloth);forearm.position.set(side*.46,.96,.04);forearm.rotation.z=side*.08;player.add(forearm);const glove=new THREE.Mesh(new THREE.SphereGeometry(.085,8,6),playerBoots);glove.position.set(side*.47,.76,.06);player.add(glove);const thigh=new THREE.Mesh(new THREE.CapsuleGeometry(.115,.34,4,8),playerCloth);thigh.position.set(side*.19,.55,0);player.add(thigh);const shin=new THREE.Mesh(new THREE.CapsuleGeometry(.095,.31,4,8),playerCloth);shin.position.set(side*.19,.25,.01);player.add(shin);const boot=new THREE.Mesh(new THREE.BoxGeometry(.2,.16,.36),playerBoots);boot.position.set(side*.19,.1,-.055);player.add(boot)}
+player.traverse(o=>{if(o.isMesh)o.castShadow=true});player.position.set(0,0,8);
 const evidence=[
- {name:'SEALED ENVELOPE',detail:'A sealed envelope recovered from the roadside. The routing mark points to an internal continuity office.',pos:[-5,0,-4],color:0xd2b16b},
- {name:'SECURITY LOG',detail:'A damaged security log records an unexplained access event before the convoy was struck.',pos:[5,0,-19],color:0x78a9c0},
- {name:'MERIDIAN TRACE',detail:'A small data device carries a Meridian routing trace. The chain of custody is now secured.',pos:[-4,0,-35],color:0xb58ad0}
-];
-const items=[];
-for(const e of evidence){let g=new THREE.Group();let core=new THREE.Mesh(new THREE.OctahedronGeometry(.42),new THREE.MeshStandardMaterial({color:e.color,emissive:e.color,emissiveIntensity:.6,metalness:.4}));core.position.y=.9;g.add(core);let ring=new THREE.Mesh(new THREE.TorusGeometry(.7,.035,8,32),new THREE.MeshBasicMaterial({color:e.color}));ring.rotation.x=Math.PI/2;ring.position.y=.08;g.add(ring);g.position.set(...e.pos);scene.add(g);items.push({group:g,data:e,found:false,core})}
-function syncEvidenceHud(){
+  {name:'ENCRYPTED PHONE',detail:'A dropped encrypted phone contains the roadside access log and a Meridian routing trace tied to the continuity office.',pos:[-5,0,-4],color:0xd2b16b,kind:'phone'},
+  {name:'SEALED CONTINUITY BRIEFCASE',detail:'A hard-shell briefcase carries the sealed continuity packet recovered beside the convoy.',pos:[5,0,-19],color:0x78a9c0,kind:'briefcase'},
+  {name:'SPENT SHELL CASING',detail:'A brass casing recovered from the impact zone provides a physical trace from the convoy attack.',pos:[-4,0,-35],color:0xb58ad0,kind:'casing'}
+ ];
+ const items=[];
+ for(const e of evidence){
+  const g=new THREE.Group(),metal=mat(0x333b40,.38),rubber=mat(0x101820,.78),paper=mat(0x9b8969,.72);
+  if(e.kind==='phone'){const body=new THREE.Mesh(new THREE.BoxGeometry(.48,.09,.88),rubber);body.position.y=.13;g.add(body);const screen=new THREE.Mesh(new THREE.BoxGeometry(.4,.018,.7),new THREE.MeshStandardMaterial({color:0x16343a,emissive:0x1b8b83,emissiveIntensity:.55,metalness:.25,roughness:.25}));screen.position.set(0,.185,0);g.add(screen);const cameraDot=new THREE.Mesh(new THREE.SphereGeometry(.025,8,6),metal);cameraDot.position.set(0,.2,-.36);g.add(cameraDot)}
+  else if(e.kind==='briefcase'){const shell=new THREE.Mesh(new THREE.BoxGeometry(1.05,.58,.72),mat(0x252d32,.42));shell.position.y=.34;g.add(shell);const band=new THREE.Mesh(new THREE.BoxGeometry(1.08,.1,.75),mat(0x8b744e,.48));band.position.set(0,.35,.01);g.add(band);const handle=new THREE.Mesh(new THREE.TorusGeometry(.19,.045,8,16,Math.PI),metal);handle.rotation.z=Math.PI;handle.position.set(0,.68,0);g.add(handle);const latch=new THREE.Mesh(new THREE.BoxGeometry(.16,.12,.06),paper);latch.position.set(0,.36,.39);g.add(latch)}
+  else{const casing=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.34,12),mat(0xb78a43,.32));casing.rotation.z=Math.PI/2;casing.position.y=.12;g.add(casing);const rim=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.045,12),mat(0xd4ad65,.3));rim.rotation.z=Math.PI/2;rim.position.set(.18,.12,0);g.add(rim);const base=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.05,12),metal);base.rotation.z=Math.PI/2;base.position.set(-.18,.12,0);g.add(base)}
+  const halo=new THREE.Mesh(new THREE.CircleGeometry(e.kind==='briefcase'?1.15:.82,28),new THREE.MeshBasicMaterial({color:e.color,transparent:true,opacity:.12,depthWrite:false}));halo.rotation.x=-Math.PI/2;halo.position.y=.025;g.add(halo);
+  const spotlight=new THREE.SpotLight(e.color,16,8,Math.PI/5,.7,1.5);spotlight.position.set(0,4.8,0);spotlight.target.position.set(0,0,0);g.add(spotlight,spotlight.target);
+  g.position.set(...e.pos);g.rotation.y=e.kind==='casing'?.65:e.kind==='phone'?.35:0;scene.add(g);items.push({group:g,data:e,found:false,core:g.children[0]});
+ }
+ function syncEvidenceHud(){
  const nodes=document.querySelectorAll('.evidence-node');
  nodes.forEach((node,index)=>node.classList.toggle('secured',!!items[index]?.found));
 }

@@ -441,11 +441,51 @@ let yaw=0,pitch=-.12,keys={},move={forward:0,back:0,left:0,right:0},started=fals
 const extraction=new THREE.Group();
 const extractRing=new THREE.Mesh(new THREE.TorusGeometry(1.35,.055,10,48),new THREE.MeshBasicMaterial({color:0x65c9a7}));extractRing.rotation.x=Math.PI/2;extractRing.position.y=.12;extraction.add(extractRing);
 const extractBeam=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,3.4,8),new THREE.MeshBasicMaterial({color:0x65c9a7,transparent:true,opacity:.35}));extractBeam.position.y=1.7;extraction.add(extractBeam);extraction.position.set(-2,0,-8);extraction.visible=false;scene.add(extraction);
+
+/* ACT II PLAYABLE SET — KEFLAVIK HANGAR 885 */
+let inHangar=false,hangarCaseFound=false,hangarFlightLogFound=false;
+const hangarOrigin=new THREE.Vector3(0,0,-300);
+const hangarSet=new THREE.Group();scene.add(hangarSet);
+const hangarFloor=mat(0x343a3d,.82),hangarWall=mat(0x4a5358,.9),hangarRib=mat(0x697176,.7),hazard=mat(0xb68b45,.75);
+function hangarBox(w,h,d,material,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;hangarSet.add(o);return o}
+hangarBox(54,.45,74,hangarFloor,0,-.25,-300);
+hangarBox(54,17,.6,hangarWall,0,8.5,-337);
+hangarBox(.6,17,74,hangarWall,-27,8.5,-300);hangarBox(.6,17,74,hangarWall,27,8.5,-300);
+hangarBox(54,17,.6,hangarWall,0,8.5,-263);
+for(let x=-24;x<=24;x+=6){hangarBox(.32,16,.38,hangarRib,x,8,-336.55);hangarBox(.32,16,.38,hangarRib,x,8,-263.45)}
+for(let z=-330;z<=-270;z+=10){hangarBox(53,.18,.22,hazard,0,.02,z)}
+// C-32A-inspired static aircraft silhouette; intentionally stylized game asset.
+const aircraft=new THREE.Group();hangarSet.add(aircraft);aircraft.position.set(1,0,-309);
+const fuselage=new THREE.Mesh(new THREE.CylinderGeometry(1.35,1.55,22,18),mat(0xd6d8d6,.48));fuselage.rotation.x=Math.PI/2;fuselage.position.y=4.1;aircraft.add(fuselage);
+const nose=new THREE.Mesh(new THREE.ConeGeometry(1.35,4,18),mat(0xd6d8d6,.48));nose.rotation.x=-Math.PI/2;nose.position.set(0,4.1,-12.5);aircraft.add(nose);
+const wing=new THREE.Mesh(new THREE.BoxGeometry(38,.28,5.2),mat(0xb9c0c2,.55));wing.position.set(0,4,-1);aircraft.add(wing);
+const tailWing=new THREE.Mesh(new THREE.BoxGeometry(14,.22,2.4),mat(0xb9c0c2,.55));tailWing.position.set(0,5.1,9);aircraft.add(tailWing);
+const fin=new THREE.Mesh(new THREE.BoxGeometry(.35,4.4,4),mat(0x263d55,.5));fin.position.set(0,6.6,9);aircraft.add(fin);
+for(const x of [-5,5]){const engine=new THREE.Mesh(new THREE.CylinderGeometry(.7,.85,4.6,12),mat(0x59646b,.5));engine.rotation.x=Math.PI/2;engine.position.set(x,3.2,-1);aircraft.add(engine)}
+// Sealed continuity courier case and a separate flight-data console.
+const courierCase=new THREE.Group();courierCase.position.set(-14,0,-292);hangarSet.add(courierCase);
+const caseBody=new THREE.Mesh(new THREE.BoxGeometry(2.1,1.25,1.5),mat(0x555e60,.42));caseBody.position.y=.75;courierCase.add(caseBody);
+const caseBand=new THREE.Mesh(new THREE.BoxGeometry(2.18,.16,1.56),hazard);caseBand.position.y=.75;courierCase.add(caseBand);
+const flightConsole=hangarBox(2.4,1.3,1.2,mat(0x27343b),13,.65,-292);
+const flightScreen=hangarBox(1.8,.75,.08,mat(0x174e50),13,1.55,-292.62);
+const hangarLight=new THREE.PointLight(0xe0d4bd,100,80,2);hangarLight.position.set(0,14,-300);hangarSet.add(hangarLight);
+const hangarDoor=hangarBox(18,12,.4,mat(0x222d33),0,6,-336.6);
+const hangarLabelCanvas=document.createElement('canvas');hangarLabelCanvas.width=512;hangarLabelCanvas.height=96;const hl=hangarLabelCanvas.getContext('2d');hl.fillStyle='#18232b';hl.fillRect(0,0,512,96);hl.fillStyle='#e0c18a';hl.font='bold 34px Arial';hl.textAlign='center';hl.fillText('HANGAR 885 / KEFLAVIK',256,62);
+const hangarLabel=new THREE.Mesh(new THREE.PlaneGeometry(12,2.2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(hangarLabelCanvas)}));hangarLabel.position.set(0,11,-336.25);hangarSet.add(hangarLabel);
+function enterHangar(){
+ $('#chapterBriefing').classList.remove('visible');inHangar=true;started=true;missionState='active';
+ player.position.set(0,0,-325);player.rotation.y=0;yaw=0;pitch=-.08;player.visible=true;
+ $('#objective').textContent='Inspect the diverted aircraft, recover the sealed continuity case and examine the flight-data console.';
+ $('#count').textContent='0';$('#progress').style.width='0%';
+ $('#intel').innerHTML='<div class="eyebrow">ICELAND FIELD INTELLIGENCE</div><p>KEFLAVIK ARRIVAL — 06:58 GMT</p><p>Air Force Two has been diverted. Identify what was brought into Hangar 885.</p>';
+ $('#clock').textContent='03:46:00';notify('ACT II — KEFLAVIK HANGAR 885');
+}
+
 const $=s=>document.querySelector(s);
 function notify(t){$('#toast').textContent=t;$('#toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),2200)}
 function updateInteractionHint(){
  const hint=$('#interactionPrompt');if(!hint)return;let label='';
- if(insideAnnex){const p=player.position;
+ if(inHangar){const p=player.position;if(!hangarCaseFound&&p.distanceTo(courierCase.position)<3.6){hangarCaseFound=true;courierCase.visible=false;$('#intel').innerHTML+='<p>✓ SEALED CONTINUITY CASE — Courier seal is intact. The case is addressed to the Vice President’s continuity liaison.</p>';$('#objective').textContent='Case secured. Examine the aircraft flight-data console for the diversion record.';notify('CONTINUITY CASE SECURED');return}if(hangarCaseFound&&!hangarFlightLogFound&&p.distanceTo(new THREE.Vector3(13,0,-292))<3.8){hangarFlightLogFound=true;flightScreen.material=new THREE.MeshStandardMaterial({color:0x1b765b,emissive:0x28bd83,emissiveIntensity:.8});$('#intel').innerHTML+='<p>✓ FLIGHT-DATA EXTRACT — The diversion was entered as an avionics fault before the aircraft reached Iceland. The crew’s recorded fault does not match the arrival log.</p>';$('#objective').textContent='Flight record recovered. The Iceland diversion was pre-authorized. Chapter 2 investigation complete.';notify('DIVERSION RECORD RECOVERED');return}if(p.distanceTo(aircraft.position)<13){notify('AIR FORCE TWO — INSPECT THE FLIGHT DECK AND ENGINEERING RECORDS');return}notify('NO INTERACTION IN REACH');return}if(insideAnnex){const p=player.position;
   if(!annexCardFound&&p.distanceTo(new THREE.Vector3(-5.2,0,1.8))<3.2)label='E — TAKE ACCESS CARD';
   else if(!annexDossierFound&&p.distanceTo(new THREE.Vector3(0,0,-1.8))<3.4)label='E — EXAMINE DOSSIER';
   else if(!caseBoardReviewed&&p.distanceTo(new THREE.Vector3(-4.4,0,-7.0))<3.8)label='E — REVIEW CASE BOARD';
@@ -511,7 +551,7 @@ function advanceExtractionScene(){
  $('#sceneProgress').textContent=String(extractionBeat+1).padStart(2,'0')+' / 04';
 }
 function finishMission(success){if(missionState!=='active')return;missionState=success?'complete':'failed';saveGame();started=false;$('#endTitle').textContent=success?'OPERATION COMPLETE':'WINDOW EXPIRED';$('#endCopy').textContent=success?'Cole reached the extraction point. The evidence is secured, but the authorization trail points deeper inside the continuity system.':'The statutory window expired before Cole could complete the operation.';$('#end').classList.add('visible');$('#nextChapterButton').style.display=success?'inline-flex':'none';}
-const restored=loadGame();$('#begin').textContent=restored?'RESUME OPERATION':'ENTER OPERATION';$('#begin').addEventListener('click',()=>{started=true;$('#start').style.display='none';if(innerWidth>800)renderer.domElement.requestPointerLock?.();notify(restored?'SAVE RESTORED':'OPERATION STARTED')});\n$('#sceneContinue').addEventListener('click',advanceExtractionScene);\n$('#nextChapterButton').addEventListener('click',()=>{$('#end').classList.remove('visible');$('#chapterBriefing').classList.add('visible')});\n$('#closeBriefing').addEventListener('click',()=>$('#chapterBriefing').classList.remove('visible'));
+const restored=loadGame();$('#begin').textContent=restored?'RESUME OPERATION':'ENTER OPERATION';$('#begin').addEventListener('click',()=>{started=true;$('#start').style.display='none';if(innerWidth>800)renderer.domElement.requestPointerLock?.();notify(restored?'SAVE RESTORED':'OPERATION STARTED')});\n$('#sceneContinue').addEventListener('click',advanceExtractionScene);\n$('#nextChapterButton').addEventListener('click',()=>{$('#end').classList.remove('visible');$('#chapterBriefing').classList.add('visible')});\n$('#closeBriefing').addEventListener('click',()=>$('#chapterBriefing').classList.remove('visible'));\n$('#startHangar').addEventListener('click',enterHangar);
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='KeyF')toggleVehicle();if(e.code==='KeyG')toggleAnnex()});
 document.addEventListener('keyup',e=>keys[e.code]=false);
 renderer.domElement.addEventListener('click',()=>{if(started&&innerWidth>800&&document.pointerLockElement!==canvas)canvas.requestPointerLock?.()});
@@ -548,12 +588,12 @@ document.querySelector('.pad').addEventListener('touchmove',e=>e.preventDefault(
 $('#touchInteract').addEventListener('pointerdown',e=>{e.preventDefault();interact()});
 $('#vehicleButton').addEventListener('pointerdown',e=>{e.preventDefault();toggleVehicle()});
 $('#buildingButton').addEventListener('pointerdown',e=>{e.preventDefault();toggleAnnex()});
-function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.05);last=now;if(started&&missionState==='active'){saveClock+=dt;if(saveClock>=3){saveClock=0;saveGame()}remaining=Math.max(0,remaining-dt);if(remaining<=0){finishMission(false)}let s=Math.floor(remaining);$('#clock').textContent=[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(v=>String(v).padStart(2,'0')).join(':');let f=(keys.KeyW||keys.ArrowUp||move.forward?1:0)-(keys.KeyS||keys.ArrowDown||move.back?1:0),r=(keys.KeyD||keys.ArrowRight||move.right?1:0)-(keys.KeyA||keys.ArrowLeft||move.left?1:0);const beforeX=player.position.x,beforeZ=player.position.z;let dir=new THREE.Vector3(r,0,-f);if(driving&&activeCar){const throttle=f;const steer=r;carSpeed=THREE.MathUtils.clamp(carSpeed+throttle*dt*12,-9,18);carSpeed*=Math.pow(.94,dt*60);carYaw-=steer*dt*1.6*(Math.abs(carSpeed)/18);activeCar.rotation.y=carYaw;activeCar.position.x+=Math.sin(carYaw)*carSpeed*dt;activeCar.position.z-=Math.cos(carYaw)*carSpeed*dt;player.position.copy(activeCar.position)}else if(dir.lengthSq()>0){dir.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);player.position.addScaledVector(dir,dt*6);player.rotation.y=Math.atan2(-dir.x,-dir.z)}const nextX=THREE.MathUtils.clamp(player.position.x,insideAnnex?-7.7:-CITY_LIMIT,insideAnnex?7.7:CITY_LIMIT),nextZ=THREE.MathUtils.clamp(player.position.z,insideAnnex?-7.1:-CITY_LIMIT,insideAnnex?7.15:CITY_LIMIT);
- const blocked=!insideAnnex&&cityObstacles.some(o=>nextX>o.minX&&nextX<o.maxX&&nextZ>o.minZ&&nextZ<o.maxZ);
+function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.05);last=now;if(started&&missionState==='active'){saveClock+=dt;if(saveClock>=3){saveClock=0;saveGame()}remaining=Math.max(0,remaining-dt);if(remaining<=0){finishMission(false)}let s=Math.floor(remaining);$('#clock').textContent=[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(v=>String(v).padStart(2,'0')).join(':');let f=(keys.KeyW||keys.ArrowUp||move.forward?1:0)-(keys.KeyS||keys.ArrowDown||move.back?1:0),r=(keys.KeyD||keys.ArrowRight||move.right?1:0)-(keys.KeyA||keys.ArrowLeft||move.left?1:0);const beforeX=player.position.x,beforeZ=player.position.z;let dir=new THREE.Vector3(r,0,-f);if(driving&&activeCar){const throttle=f;const steer=r;carSpeed=THREE.MathUtils.clamp(carSpeed+throttle*dt*12,-9,18);carSpeed*=Math.pow(.94,dt*60);carYaw-=steer*dt*1.6*(Math.abs(carSpeed)/18);activeCar.rotation.y=carYaw;activeCar.position.x+=Math.sin(carYaw)*carSpeed*dt;activeCar.position.z-=Math.cos(carYaw)*carSpeed*dt;player.position.copy(activeCar.position)}else if(dir.lengthSq()>0){dir.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);player.position.addScaledVector(dir,dt*6);player.rotation.y=Math.atan2(-dir.x,-dir.z)}const nextX=THREE.MathUtils.clamp(player.position.x,insideAnnex?-7.7:inHangar?-23:-CITY_LIMIT,insideAnnex?7.7:inHangar?23:CITY_LIMIT),nextZ=THREE.MathUtils.clamp(player.position.z,insideAnnex?-7.1:inHangar?-333:-CITY_LIMIT,insideAnnex?7.15:inHangar?-267:CITY_LIMIT);
+ const blocked=!insideAnnex&&!inHangar&&cityObstacles.some(o=>nextX>o.minX&&nextX<o.maxX&&nextZ>o.minZ&&nextZ<o.maxZ);
  if(!blocked){player.position.x=nextX;player.position.z=nextZ;if(driving&&activeCar)activeCar.position.set(nextX,0,nextZ)}else{player.position.x=beforeX;player.position.z=beforeZ;if(driving&&activeCar){activeCar.position.set(beforeX,0,beforeZ);carSpeed=0}}
  updateTrafficSignals(now);
  traffic.forEach(v=>{v.group.position.z+=dt*v.speed*v.direction;if(v.group.position.z>235)v.group.position.z=-235;if(v.group.position.z< -235)v.group.position.z=235;});
  pedestrians.forEach(p=>{p.group.position.z=p.originZ+Math.sin(now*.00035+p.phase)*3.5;p.group.position.x=p.originX+Math.sin(now*.00022+p.phase)*.8;});
- items.forEach(it=>{if(!it.found){it.group.rotation.y+=dt*.8;it.core.position.y=.9+Math.sin(now*.002)*.12}});if(extraction.visible){extraction.rotation.y+=dt*.35;if(player.position.distanceTo(extraction.position)<2.8){beginExtractionScene()}}}let target=new THREE.Vector3(player.position.x,insideAnnex?1.5:driving?2.2:1.5,player.position.z);let offset=new THREE.Vector3(0,insideAnnex?3.1:driving?5.2:3.1,insideAnnex?7.2:driving?10:7.2).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.lerp(target.clone().add(offset),.12);camera.lookAt(target.clone().add(new THREE.Vector3(0,.25,0)));updateInteractionHint();renderer.render(scene,camera)}
+ items.forEach(it=>{if(!it.found){it.group.rotation.y+=dt*.8;it.core.position.y=.9+Math.sin(now*.002)*.12}});if(extraction.visible){extraction.rotation.y+=dt*.35;if(player.position.distanceTo(extraction.position)<2.8){beginExtractionScene()}}}let target=new THREE.Vector3(player.position.x,insideAnnex?1.5:inHangar?2:driving?2.2:1.5,player.position.z);let offset=new THREE.Vector3(0,insideAnnex?3.1:inHangar?5:driving?5.2:3.1,insideAnnex?7.2:inHangar?10:driving?10:7.2).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.lerp(target.clone().add(offset),.12);camera.lookAt(target.clone().add(new THREE.Vector3(0,.25,0)));updateInteractionHint();renderer.render(scene,camera)}
 requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});

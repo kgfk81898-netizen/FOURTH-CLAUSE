@@ -24,7 +24,7 @@ def github_api(path):
 
 def latest_failed_run():
     raw = github_api("repos/" + os.environ["GITHUB_REPOSITORY"] +
-                     "/actions/workflows/unity-ci.yml/runs?status=failure&per_page=10")
+                     "/actions/workflows/unity-ci.yml/runs?per_page=30")
     data = json.loads(raw)
     runs = data.get("workflow_runs", [])
     if not runs:
@@ -32,7 +32,7 @@ def latest_failed_run():
         return None
     # Only diagnose failures on the current default branch to avoid duplicate PRs.
     default_branch = json.loads(github_api("repos/" + os.environ["GITHUB_REPOSITORY"]))["default_branch"]
-    runs = [r for r in runs if r.get("head_branch") == default_branch]
+    runs = [r for r in runs if r.get("head_branch") == default_branch and r.get("conclusion") == "failure"]
     return runs[0] if runs else None
 
 def failed_logs(run_id):

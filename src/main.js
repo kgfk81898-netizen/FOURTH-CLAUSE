@@ -685,26 +685,40 @@ function dcLocal(lon,lat){
 async function loadOfficialDcGIS(){
  try{
   const bbox='-77.08,38.85,-76.99,38.94';
-  const roadUrl='https://maps2.dcgis.dc.gov/arcgis/rest/services/DCGIS_APPS/DDOT_TOPS/MapServer/5/query?where=1%3D1&geometry='+encodeURIComponent(bbox)+'&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=ROUTENAME&returnGeometry=true&outSR=4326&f=geojson&resultRecordCount=1800';
+  const roadUrl='https://maps2.dcgis.dc.gov/arcgis/rest/services/DCGIS_APPS/DDOT_TOPS/MapServer/5/query?where=1%3D1&geometry='+encodeURIComponent(bbox)+'&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=ROUTENAME%2CROADTYPE%2CTOTALCROSSSECTIONWIDTH%2CSIDEWALK_IB_WIDTH%2CSIDEWALK_OB_WIDTH&returnGeometry=true&outSR=4326&f=geojson&resultRecordCount=1800';
   const buildingUrl='https://maps2.dcgis.dc.gov/arcgis/rest/services/DCGIS_DATA/Planimetrics_2023/MapServer/1/query?where=1%3D1&geometry='+encodeURIComponent(bbox)+'&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=DESCRIPTION&returnGeometry=true&outSR=4326&f=geojson&resultRecordCount=900';
   const [roadsResponse,buildingsResponse]=await Promise.all([fetch(roadUrl),fetch(buildingUrl)]);
   if(!roadsResponse.ok||!buildingsResponse.ok)throw new Error('DC GIS request failed');
   const [roads,buildings]=await Promise.all([roadsResponse.json(),buildingsResponse.json()]);
   if(roads.error||buildings.error)throw new Error('DC GIS returned a service error');
-  const roadPositions=[];
+  const roadPositions=[],sidewalkPositions=[],alleyPositions=[];
   for(const feature of (roads.features||[])){
+   const props=feature.properties||{},roadType=String(props.ROADTYPE||'');
    const paths=feature.geometry?.coordinates||[];
    for(const path of paths)for(let i=1;i<path.length;i++){
     const a=dcLocal(path[i-1][0],path[i-1][1]),b=dcLocal(path[i][0],path[i][1]);
     if(Math.abs(a[0])>CITY_LIMIT||Math.abs(a[1])>CITY_LIMIT||Math.abs(b[0])>CITY_LIMIT||Math.abs(b[1])>CITY_LIMIT)continue;
-    roadPositions.push(a[0],.075,a[1],b[0],.075,b[1]);
+    const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);if(len<.025)continue;
+    const nx=-dz/len,nz=dx/len;
+    const crossSection=Number(props.TOTALCROSSSECTIONWIDTH)||12;
+    const halfWidth=THREE.MathUtils.clamp(crossSection*.5*DC_SCALE,.12,.72);
+    const target=roadType==='4'||/alley/i.test(String(props.ROUTENAME||''))?alleyPositions:roadPositions;
+    target.push(a[0],.082,a[1],b[0],.082,b[1]);
+    // Draw paired sidewalk edges using the roadway's reported cross-section width.
+    const sidewalkOffset=halfWidth+.13;
+    sidewalkPositions.push(a[0]+nx*sidewalkOffset,.087,a[1]+nz*sidewalkOffset,b[0]+nx*sidewalkOffset,.087,b[1]+nz*sidewalkOffset);
+    sidewalkPositions.push(a[0]-nx*sidewalkOffset,.087,a[1]-nz*sidewalkOffset,b[0]-nx*sidewalkOffset,.087,b[1]-nz*sidewalkOffset);
    }
   }
-  if(roadPositions.length){
-   const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(roadPositions,3));
-   const lines=new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({color:0x8b9694,transparent:true,opacity:.78}));
-   lines.renderOrder=2;scene.add(lines);
+  function addGISLineLayer(positions,color,opacity){
+   if(!positions.length)return;
+   const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+   const lines=new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({color,transparent:true,opacity}));
+   lines.renderOrder=3;scene.add(lines);
   }
+  addGISLineLayer(roadPositions,0x9ba3a1,.86);
+  addGISLineLayer(alleyPositions,0x777f7d,.72);
+  addGISLineLayer(sidewalkPositions,0xb7b2a5,.62);
   let imported=0;
   for(const feature of (buildings.features||[])){
    if(imported>=520)break;

@@ -15,6 +15,7 @@ jobs:
       - name: Generate first 3D character blockout
         env:
           OUTPUT_GLB: ColeMercer_Blockout.glb
+          PREVIEW_PNG: ColeMercer_Blockout_Preview.png
         run: blender --background --python tools/blender/create_cole_blockout.py
       - name: Validate generated GLB
         run: python tools/validate_character_asset.py ColeMercer_Blockout.glb --report character-asset-intake.json
@@ -25,3 +26,4 @@ jobs:
           path: |
             ColeMercer_Blockout.glb
             character-asset-intake.json
+            ColeMercer_Blockout_Preview.png

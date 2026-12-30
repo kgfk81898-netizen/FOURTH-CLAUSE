@@ -1,0 +1,35 @@
+# Autonomous Unity repair agent
+
+The scheduled workflow checks the latest failed run of `unity-ci.yml`, asks an OpenAI model for a minimal evidence-based C# patch, and opens a pull request. It does **not** merge changes. The PR must pass CI and be reviewed.
+
+## Required GitHub Actions secrets
+
+Open the repository Settings → Secrets and variables → Actions and add:
+
+- `OPENAI_API_KEY`: an API key for the OpenAI API. API usage is billed separately from a ChatGPT subscription.
+- `REPAIR_BOT_TOKEN` (recommended): a fine-grained personal access token with access to this repository and permissions:
+  - Contents: Read and write
+  - Pull requests: Read and write
+  - Actions: Read
+  A token is used so a repair PR can trigger the validation workflow. If omitted, the built-in `GITHUB_TOKEN` may create the PR, but GitHub generally does not trigger another workflow from events created by that token.
+
+Optional:
+- `OPENAI_MODEL` is set to `gpt-4.1-mini` in the workflow and can be changed there.
+
+## How it works
+
+1. Runs every 30 minutes, or manually via Actions → Autonomous Unity repair agent → Run workflow.
+2. Finds the latest failed Unity CI run on the default branch.
+3. Reads failed-step logs and the three existing Unity C# scripts.
+4. Requests a small patch from the model.
+5. Rejects changes outside the explicit C# allow-list.
+6. Opens a pull request instead of committing to the default branch.
+7. The Unity validation workflow checks the pull request when a suitable token is configured.
+
+## Limits
+
+- The agent cannot operate Unity's graphical editor or visually play the game.
+- Real Unity compilation and EditMode/PlayMode tests still require `UNITY_LICENSE` configured for the Unity CI workflow.
+- It only proposes changes to the three allow-listed C# scripts. It does not implement missing gameplay features autonomously.
+- No PR is created when there is no failed Unity CI run or when the model cannot provide a safe patch.
+- The agent does not merge PRs.

@@ -60,3 +60,25 @@ Required repository secrets for model-assisted repair are documented in tools/UN
 
 ## Next implementation step
 Make Milestone 0 green: correct structural validation, inspect the latest CI report, then add the smallest Unity Editor test and obtain a real Unity compile result. Only after that should the team expand beyond foundation and QA.
+
+
+## Production departments — manager and employees
+
+The team is being upgraded from advisory-only reviews to department workflows. A department director assigns bounded deliverables to specialist worker agents, runs independent work in parallel, consolidates their outputs, and sends a reviewed handoff to the next department.
+
+### First executable department: Character Department
+- Character Director (manager): owns the brief, resolves conflicts and approves handoffs.
+- Concept Artist: visual identity and model design brief.
+- Character Technical Artist: geometry, topology, materials and LOD specification.
+- Rigger: skeleton, skinning and rig validation specification.
+- Animator: animation set, state transitions and motion acceptance checks.
+- Unity Integration Artist: prefab, avatar, Animator and import specification.
+- Character QA: measurable quality and defect checks.
+
+The workflow is `.github/workflows/character-department.yml`; its worker orchestrator is `tools/production_team.py`. It runs six independent specialist model calls concurrently and uploads a production-pack artifact. At this stage, those employees generate production specifications, not finished mesh/rig/animation files. Actual asset creation must be connected to image/3D generation and Unity import tools in the next stage.
+
+### Scaling policy
+More workers can shorten the critical path only when tasks are independent and enough compute/API capacity is available. They do not create linear speedup: shared dependencies, integration, review, retries, API rate limits and asset-generation queues become bottlenecks. The Director should increase concurrency only when the task graph has parallel work and the integration capacity can absorb the results. Start with six character specialists; measure successful outputs and rework before increasing the count.
+
+### Activation requirements
+The Character Department workflow requires the repository secret `OPENAI_API_KEY`. Until the user configures it and a successful workflow run is observed, the workers have not actually executed. Generation of paid 3D assets may also require separate model/account credits and explicit cost approval.

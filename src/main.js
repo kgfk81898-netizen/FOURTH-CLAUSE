@@ -30,7 +30,9 @@ function triangularPediment(width,height,depth,material,x,y,z,parent=scene){
  const geo=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.06,bevelThickness:.05});
  return addMesh(geo,material,x,y,z,parent);
 }
+const cityObstacles=[];
 function facadeBuilding(x,z,w,d,h,style=0){
+ cityObstacles.push({minX:x-w/2-1,maxX:x+w/2+1,minZ:z-d/2-1,maxZ:z+d/2+1});
  const palette=[0xaaa397,0x858b8c,0x9c9384,0x747c80,0xb1aa9c];
  const shell=mat(palette[style%palette.length],.88),trim=mat(0xc5bba9,.78),base=mat(0x625f58,.92);
  const winMat=new THREE.MeshStandardMaterial({color:0x243b49,metalness:.28,roughness:.3,emissive:0x182733,emissiveIntensity:.22});
@@ -173,6 +175,26 @@ for(let q=-5;q<=5;q++)for(let k=-5;k<=5;k++){
  if((q+k)%2===0)streetLamp(q*BLOCK_SPACING+8,k*BLOCK_SPACING+8);
 }
 
+
+// District identity markers and recognizable skyline landmarks.
+function districtMarker(label,x,z,color=0xd0a45a){
+ const c=document.createElement('canvas');c.width=512;c.height=128;
+ const ctx=c.getContext('2d');ctx.fillStyle='#09131ddd';ctx.fillRect(0,0,512,128);
+ ctx.strokeStyle='#c69a50';ctx.lineWidth=4;ctx.strokeRect(3,3,506,122);
+ ctx.fillStyle='#f0dfbd';ctx.font='bold 34px Arial';ctx.textAlign='center';ctx.fillText(label,256,78);
+ const tex=new THREE.CanvasTexture(c);const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
+ sprite.position.set(x,12,z);sprite.scale.set(24,6,1);scene.add(sprite);
+ const beacon=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,10,8),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.5}));
+ beacon.position.set(x,5,z);scene.add(beacon);
+}
+districtMarker('FEDERAL CORE',0,-100);
+districtMarker('GEORGETOWN DISTRICT',-126,-126);
+districtMarker('ROCK CREEK PARK',-126,126,0x68a77c);
+districtMarker('CAPITOL APPROACH',126,-126);
+districtMarker('POTOMAC WATERFRONT',126,126,0x6b9fba);
+districtMarker('ROSSLYN CORRIDOR',-168,0);
+districtMarker('DOWNTOWN EAST',168,0);
+
 // A distant neoclassical civic landmark gives the skyline a recognizable D.C. character.
 const civic=new THREE.Group();scene.add(civic);civic.position.set(0,0,-78);
 const podium=new THREE.Mesh(new THREE.BoxGeometry(25,4,18),mat(0xaaa395));podium.position.y=2;civic.add(podium);
@@ -274,6 +296,9 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest('#game'))e.preve
 document.querySelector('.pad').addEventListener('contextmenu',e=>e.preventDefault());
 document.querySelector('.pad').addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 $('#touchInteract').addEventListener('pointerdown',e=>{e.preventDefault();interact()});
-function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.05);last=now;if(started&&missionState==='active'){remaining=Math.max(0,remaining-dt);if(remaining<=0){finishMission(false)}let s=Math.floor(remaining);$('#clock').textContent=[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(v=>String(v).padStart(2,'0')).join(':');let f=(keys.KeyW||keys.ArrowUp||move.forward?1:0)-(keys.KeyS||keys.ArrowDown||move.back?1:0),r=(keys.KeyD||keys.ArrowRight||move.right?1:0)-(keys.KeyA||keys.ArrowLeft||move.left?1:0);let dir=new THREE.Vector3(r,0,-f);if(dir.lengthSq()>0){dir.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);player.position.addScaledVector(dir,dt*6);player.rotation.y=Math.atan2(-dir.x,-dir.z)}player.position.x=THREE.MathUtils.clamp(player.position.x,-CITY_LIMIT,CITY_LIMIT);player.position.z=THREE.MathUtils.clamp(player.position.z,-CITY_LIMIT,CITY_LIMIT);items.forEach(it=>{if(!it.found){it.group.rotation.y+=dt*.8;it.core.position.y=.9+Math.sin(now*.002)*.12}});if(extraction.visible){extraction.rotation.y+=dt*.35;if(player.position.distanceTo(extraction.position)<2.8){finishMission(true)}}}let target=new THREE.Vector3(player.position.x,1.5,player.position.z);let offset=new THREE.Vector3(0,3.1,7.2).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.lerp(target.clone().add(offset),.12);camera.lookAt(target.clone().add(new THREE.Vector3(0,.25,0)));renderer.render(scene,camera)}
+function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.05);last=now;if(started&&missionState==='active'){remaining=Math.max(0,remaining-dt);if(remaining<=0){finishMission(false)}let s=Math.floor(remaining);$('#clock').textContent=[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(v=>String(v).padStart(2,'0')).join(':');let f=(keys.KeyW||keys.ArrowUp||move.forward?1:0)-(keys.KeyS||keys.ArrowDown||move.back?1:0),r=(keys.KeyD||keys.ArrowRight||move.right?1:0)-(keys.KeyA||keys.ArrowLeft||move.left?1:0);let dir=new THREE.Vector3(r,0,-f);if(dir.lengthSq()>0){dir.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);player.position.addScaledVector(dir,dt*6);player.rotation.y=Math.atan2(-dir.x,-dir.z)}const nextX=THREE.MathUtils.clamp(player.position.x,-CITY_LIMIT,CITY_LIMIT),nextZ=THREE.MathUtils.clamp(player.position.z,-CITY_LIMIT,CITY_LIMIT);
+ const blocked=cityObstacles.some(o=>nextX>.0+o.minX&&nextX<o.maxX&&nextZ>o.minZ&&nextZ<o.maxZ);
+ if(!blocked){player.position.x=nextX;player.position.z=nextZ}else{notify('BUILDING ACCESS RESTRICTED');}
+ items.forEach(it=>{if(!it.found){it.group.rotation.y+=dt*.8;it.core.position.y=.9+Math.sin(now*.002)*.12}});if(extraction.visible){extraction.rotation.y+=dt*.35;if(player.position.distanceTo(extraction.position)<2.8){finishMission(true)}}}let target=new THREE.Vector3(player.position.x,1.5,player.position.z);let offset=new THREE.Vector3(0,3.1,7.2).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.lerp(target.clone().add(offset),.12);camera.lookAt(target.clone().add(new THREE.Vector3(0,.25,0)));renderer.render(scene,camera)}
 requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});

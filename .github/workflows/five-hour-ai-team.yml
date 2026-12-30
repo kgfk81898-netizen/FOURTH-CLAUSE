@@ -1,0 +1,44 @@
+name: FOURTH CLAUSE — Five-hour AI team session
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Concrete development area for the specialist team to review"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fourth-clause-five-hour-team
+  cancel-in-progress: false
+
+jobs:
+  five-hour-session:
+    runs-on: ubuntu-latest
+    timeout-minutes: 305
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run five-hour specialist review cycles
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: gpt-4.1-mini
+          TEAM_TASK: ${{ inputs.task }}
+          TEAM_DURATION_SECONDS: "18000"
+          TEAM_INTERVAL_SECONDS: "1500"
+        run: python tools/five_hour_team_session.py
+      - name: Upload session reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fourth-clause-five-hour-ai-session
+          path: ai-team-session/
+          if-no-files-found: warn
+          retention-days: 30

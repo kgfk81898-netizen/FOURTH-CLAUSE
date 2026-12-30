@@ -61,6 +61,10 @@ jobs:
               Three.js in src/main.js wrapped by Capacitor.
             - Reproduce a concrete issue using available static checks or tests before fixing.
             - Make only small, focused changes and add a regression test/check.
+            - Before environment or visual work, read docs/GAME_DESIGN.md and locate the authoritative FOURTH_CLAUSE_Revised_Screenplay_v3. If the screenplay is not present or accessible, state that clearly and do not invent story details.
+            - Treat FOURTH CLAUSE as a linear, story-driven action thriller, not an open-world sandbox. Never add filler buildings, streets, interiors, props, or locations just to enlarge the world.
+            - Every significant environment asset must map to a documented story beat, player objective, evidence clue, traversal/action requirement, navigation cue, or justified atmosphere. Include an asset-to-story-purpose mapping in the report for environment tasks.
+            - Design levels from screenplay beats outward: scene purpose -> player objective -> location -> required assets -> lighting/visual storytelling. Preserve the four-act/49-scene structure and established continuity in docs/GAME_DESIGN.md.
             - Preserve mission story, save compatibility, and mobile landscape controls.
             - Never disable a failing test just to get green.
             - Do not add secrets, keys, credentials, or new paid services.

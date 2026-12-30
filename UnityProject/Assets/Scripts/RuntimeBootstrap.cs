@@ -138,28 +138,45 @@ namespace FourthClause
         private void AddWindows(float x,float z,float width,float height,float depth)
         {
             int floors=Mathf.Max(2,Mathf.FloorToInt(height/3.1f));
-            int columns=Mathf.Max(2,Mathf.FloorToInt(width/2.4f));
-            var vertices=new System.Collections.Generic.List<Vector3>(floors*columns*4);
-            var triangles=new System.Collections.Generic.List<int>(floors*columns*6);
-            var uvs=new System.Collections.Generic.List<Vector2>(floors*columns*4);
-            float frontZ=z-depth*.5f-.045f;
+            int frontColumns=Mathf.Max(2,Mathf.FloorToInt(width/2.4f));
+            int sideColumns=Mathf.Max(2,Mathf.FloorToInt(depth/2.4f));
+            var vertices=new System.Collections.Generic.List<Vector3>();
+            var triangles=new System.Collections.Generic.List<int>();
+            var uvs=new System.Collections.Generic.List<Vector2>();
+            float left=x-width*.5f;
+            float right=x+width*.5f;
+            float front=z-depth*.5f-.045f;
+            float back=z+depth*.5f+.045f;
+
             for(int floor=0;floor<floors;floor++)
-            for(int col=0;col<columns;col++)
             {
-                float left=x-width*.5f+.9f+col*(width-1.8f)/columns;
                 float bottom=1.4f+floor*2.8f;
-                int start=vertices.Count;
-                vertices.Add(new Vector3(left,bottom,frontZ));
-                vertices.Add(new Vector3(left,bottom+1.35f,frontZ));
-                vertices.Add(new Vector3(left+.9f,bottom+1.35f,frontZ));
-                vertices.Add(new Vector3(left+.9f,bottom,frontZ));
-                uvs.Add(new Vector2(0,0)); uvs.Add(new Vector2(0,1));
-                uvs.Add(new Vector2(1,1)); uvs.Add(new Vector2(1,0));
-                triangles.Add(start); triangles.Add(start+1); triangles.Add(start+2);
-                triangles.Add(start); triangles.Add(start+2); triangles.Add(start+3);
+                float top=bottom+1.35f;
+
+                for(int col=0;col<frontColumns;col++)
+                {
+                    float a=left+.9f+col*(width-1.8f)/frontColumns;
+                    AddWindowQuad(vertices,triangles,uvs,
+                        new Vector3(a,bottom,front),new Vector3(a,top,front),
+                        new Vector3(a+.9f,top,front),new Vector3(a+.9f,bottom,front));
+                    AddWindowQuad(vertices,triangles,uvs,
+                        new Vector3(a,bottom,back),new Vector3(a+.9f,bottom,back),
+                        new Vector3(a+.9f,top,back),new Vector3(a,top,back));
+                }
+
+                for(int col=0;col<sideColumns;col++)
+                {
+                    float a=front+.9f+col*(depth-1.8f)/sideColumns;
+                    AddWindowQuad(vertices,triangles,uvs,
+                        new Vector3(left,bottom,a),new Vector3(left,bottom,a+.9f),
+                        new Vector3(left,top,a+.9f),new Vector3(left,top,a));
+                    AddWindowQuad(vertices,triangles,uvs,
+                        new Vector3(right,bottom,a),new Vector3(right,top,a),
+                        new Vector3(right,top,a+.9f),new Vector3(right,bottom,a+.9f));
+                }
             }
 
-            var mesh=new Mesh { name="Combined facade windows" };
+            var mesh=new Mesh { name="Combined four-side facade windows" };
             mesh.indexFormat=vertices.Count>65535
                 ? UnityEngine.Rendering.IndexFormat.UInt32
                 : UnityEngine.Rendering.IndexFormat.UInt16;
@@ -176,6 +193,30 @@ namespace FourthClause
             renderer.sharedMaterial=glassMaterial;
             windows.isStatic=true;
         }
+
+        private static void AddWindowQuad(
+            System.Collections.Generic.List<Vector3> vertices,
+            System.Collections.Generic.List<int> triangles,
+            System.Collections.Generic.List<Vector2> uvs,
+            Vector3 bottomLeft,Vector3 topLeft,Vector3 topRight,Vector3 bottomRight)
+        {
+            int start=vertices.Count;
+            vertices.Add(bottomLeft);
+            vertices.Add(topLeft);
+            vertices.Add(topRight);
+            vertices.Add(bottomRight);
+            uvs.Add(new Vector2(0,0));
+            uvs.Add(new Vector2(0,1));
+            uvs.Add(new Vector2(1,1));
+            uvs.Add(new Vector2(1,0));
+            triangles.Add(start);
+            triangles.Add(start+1);
+            triangles.Add(start+2);
+            triangles.Add(start);
+            triangles.Add(start+2);
+            triangles.Add(start+3);
+        }
+
         private void BuildPlayer()
         {
             var player=CreatePrimitive("Cole Mercer • greybox",PrimitiveType.Capsule,new Vector3(0,1.05f,-8),new Vector3(.75f,1.9f,.5f),MakeMaterial("Character placeholder",new Color(.12f,.16f,.18f),.05f,.8f));

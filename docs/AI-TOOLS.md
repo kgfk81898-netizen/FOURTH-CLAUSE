@@ -59,3 +59,10 @@ Recommended sequence:
 5. Human reviews and merges only when all relevant checks pass.
 
 Do not run multiple agents editing the same branch concurrently. Parallel agents should work on separate branches or return review-only findings to avoid conflicting edits.
+
+Additional Copilot specialist profiles now included on the default branch:
+- **Technical Lead** — decomposes work and coordinates specialists.
+- **Performance Engineer** — investigates measured WebGL/mobile performance.
+- **Independent Reviewer** — adversarially reviews diffs, regression risks, and evidence.
+
+Together with the existing gameplay, Android QA, and visual profiles, this gives six focused roles. They are selectable Copilot agent profiles, not six agents running continuously in the background. Use one lead to coordinate and require review before merge.

@@ -228,6 +228,14 @@ document.querySelectorAll('[data-move]').forEach(b=>{
  b.addEventListener('pointercancel',release);
  b.addEventListener('lostpointercapture',release);
 });
+// Clear stuck movement if Android interrupts a touch stream or the app loses focus.
+function clearMobilePointers(){
+ activePointers.clear();
+ for(const k of ['forward','back','left','right'])move[k]=0;
+}
+window.addEventListener('blur',clearMobilePointers);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)clearMobilePointers()});
+document.addEventListener('contextmenu',e=>{if(e.target.closest('#game'))e.preventDefault()});
 document.querySelector('.pad').addEventListener('contextmenu',e=>e.preventDefault());
 document.querySelector('.pad').addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 $('#touchInteract').addEventListener('pointerdown',e=>{e.preventDefault();interact()});

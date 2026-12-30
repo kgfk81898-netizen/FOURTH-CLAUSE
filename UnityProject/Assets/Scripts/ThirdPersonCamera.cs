@@ -17,6 +17,8 @@ namespace FourthClause
                 yaw+=Input.GetAxis("Mouse X")*sensitivity*10f;
                 pitch=Mathf.Clamp(pitch-Input.GetAxis("Mouse Y")*sensitivity*10f,-8f,35f);
             }
+            var motor=Target.GetComponent<ThirdPersonMotor>();
+            if(motor!=null)motor.SetCameraYaw(yaw);
             Quaternion rotation=Quaternion.Euler(pitch,yaw,0);
             Vector3 focus=Target.position+Vector3.up*1.45f;
             Vector3 desired=focus+rotation*new Vector3(0,0,-distance)+Vector3.up*(height-3f);

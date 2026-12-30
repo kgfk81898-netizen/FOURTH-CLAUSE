@@ -68,6 +68,7 @@ jobs:
       - name: Export proposed patch
         if: always()
         run: |
+          git add -N .
           git diff --binary HEAD > codex.patch
           git status --short > codex-status.txt
           test -f codex-report.md || printf '%s\n' 'Codex did not produce a report.' > codex-report.md

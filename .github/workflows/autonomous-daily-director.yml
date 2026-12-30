@@ -1,0 +1,47 @@
+name: FOURTH CLAUSE — Daily AI Director
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fourth-clause-daily-director
+  cancel-in-progress: false
+
+jobs:
+  daily-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run parallel specialist review
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: gpt-4.1-mini
+          TEAM_TASK: |
+            Perform the daily director review for FOURTH CLAUSE Part One only.
+            Inspect the current repository and the Unity foundation. Identify the single
+            highest-priority next engineering task that can be completed safely.
+            Separate verified repository facts from assumptions. Do not claim to have
+            run Unity, built the game, generated assets, or tested devices. Give exact
+            acceptance criteria, dependencies, risks, and files likely to change.
+            Do not propose broad rewrites. Prioritize a reliable, testable Unity vertical
+            slice and PC/Android compatibility. Return actionable recommendations.
+        run: python tools/ai_team_dispatcher.py
+      - name: Upload daily director report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fourth-clause-daily-director-report
+          path: team-review.md
+          if-no-files-found: warn
+          retention-days: 30

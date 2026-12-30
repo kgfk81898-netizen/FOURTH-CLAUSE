@@ -2,6 +2,11 @@ name: Acquire licensed environment asset
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - android/capacitor-wrapper
+    paths:
+      - '.github/workflows/acquire-game-assets.yml'
 
 permissions:
   contents: write

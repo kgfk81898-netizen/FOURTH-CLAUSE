@@ -85,15 +85,43 @@ namespace FourthClause
         {
             int floors=Mathf.Max(2,Mathf.FloorToInt(height/3.1f));
             int columns=Mathf.Max(2,Mathf.FloorToInt(width/2.4f));
+            var vertices=new System.Collections.Generic.List<Vector3>(floors*columns*4);
+            var triangles=new System.Collections.Generic.List<int>(floors*columns*6);
+            var uvs=new System.Collections.Generic.List<Vector2>(floors*columns*4);
+            float frontZ=z-depth*.5f-.045f;
             for(int floor=0;floor<floors;floor++)
             for(int col=0;col<columns;col++)
             {
-                float wx=x-width*.5f+.9f+col*(width-1.8f)/columns;
-                float wy=1.4f+floor*2.8f;
-                CreatePrimitive("Facade window",PrimitiveType.Cube,new Vector3(wx,wy,z-depth*.5f-.035f),new Vector3(.9f,1.35f,.07f),glassMaterial);
+                float left=x-width*.5f+.9f+col*(width-1.8f)/columns;
+                float bottom=1.4f+floor*2.8f;
+                int start=vertices.Count;
+                vertices.Add(new Vector3(left,bottom,frontZ));
+                vertices.Add(new Vector3(left,bottom+1.35f,frontZ));
+                vertices.Add(new Vector3(left+.9f,bottom+1.35f,frontZ));
+                vertices.Add(new Vector3(left+.9f,bottom,frontZ));
+                uvs.Add(new Vector2(0,0)); uvs.Add(new Vector2(0,1));
+                uvs.Add(new Vector2(1,1)); uvs.Add(new Vector2(1,0));
+                triangles.Add(start); triangles.Add(start+1); triangles.Add(start+2);
+                triangles.Add(start); triangles.Add(start+2); triangles.Add(start+3);
             }
-        }
 
+            var mesh=new Mesh { name="Combined facade windows" };
+            mesh.indexFormat=vertices.Count>65535
+                ? UnityEngine.Rendering.IndexFormat.UInt32
+                : UnityEngine.Rendering.IndexFormat.UInt16;
+            mesh.SetVertices(vertices);
+            mesh.SetTriangles(triangles,0);
+            mesh.SetUVs(0,uvs);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+
+            var windows=new GameObject("Combined facade windows");
+            windows.transform.SetParent(transform,false);
+            windows.AddComponent<MeshFilter>().sharedMesh=mesh;
+            var renderer=windows.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial=glassMaterial;
+            windows.isStatic=true;
+        }
         private void BuildPlayer()
         {
             var player=CreatePrimitive("Cole Mercer • greybox",PrimitiveType.Capsule,new Vector3(0,1.05f,-8),new Vector3(.75f,1.9f,.5f),MakeMaterial("Character placeholder",new Color(.12f,.16f,.18f),.05f,.8f));

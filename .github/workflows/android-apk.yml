@@ -47,6 +47,27 @@ jobs:
         run: |
           node --input-type=module --check < src/main.js
           python3 -m py_compile scripts/ai_visual_review.py
+      - name: Check renderer lifecycle and GPU recovery handling
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+          const source = readFileSync('src/main.js', 'utf8');
+          const checks = [
+            ['Three.js managed animation loop', 'renderer.setAnimationLoop(animate)'],
+            ['WebGL context loss listener', "addEventListener('webglcontextlost'"],
+            ['WebGL context restoration listener', "addEventListener('webglcontextrestored'"],
+            ['background visibility pause', "document.addEventListener('visibilitychange'"],
+            ['GPU context guard on resume', "getContext('webgl2')?.isContextLost()"]
+          ];
+          for (const [label, token] of checks) {
+            if (!source.includes(token)) throw new Error('Missing renderer lifecycle handling: ' + label);
+          }
+          if (source.includes('function animate(now){requestAnimationFrame(animate);')) {
+            throw new Error('Legacy nested requestAnimationFrame loop remains active');
+          }
+          console.log('Renderer lifecycle and recovery hooks verified.');
+          JS
+
       - name: Check Android WebGL performance profile
         run: |
           node --input-type=module <<'JS'
@@ -182,7 +203,7 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu swiftshader -noaudio -no-boot-anim
           disable-animations: true
           script: |
             set -euo pipefail

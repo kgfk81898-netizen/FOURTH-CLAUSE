@@ -118,12 +118,12 @@ jobs:
           import { readFileSync } from 'node:fs';
           const source = readFileSync('src/main.js', 'utf8');
           const checks = [
-            ['mobile render distance cap', 'camera.far=mobileDevice?190:300'],
-            ['bounded north-south city roads', 'for(let q=-4;q<=4;q++)'],
-            ['bounded district east-west grid', 'for(let gx=-4;gx<=4;gx++)'],
-            ['bounded district north-south grid', 'for(let gz=-4;gz<=4;gz++)'],
-            ['bounded traffic signal grid', 'for(let q=-4;q<=4;q+=2)'],
-            ['bounded streetlight grid', 'for(let q=-4;q<=4;q++)']
+            ['mobile render distance cap', 'camera.far=mobileDevice?150:260'],
+            ['bounded north-south city roads', 'for(let q=-3;q<=3;q++)'],
+            ['bounded district east-west grid', 'for(let gx=-3;gx<=3;gx++)'],
+            ['bounded district north-south grid', 'for(let gz=-3;gz<=3;gz++)'],
+            ['bounded traffic signal grid', 'for(let q=-3;q<=3;q+=2)'],
+            ['bounded streetlight grid', 'for(let q=-3;q<=3;q++)']
           ];
           for (const [label, token] of checks) {
             if (!source.includes(token)) throw new Error('Missing mobile visibility budget: ' + label);

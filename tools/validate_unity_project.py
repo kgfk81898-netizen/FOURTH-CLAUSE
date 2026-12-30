@@ -15,6 +15,9 @@ manifest_path = ROOT / "Packages/manifest.json"
 try:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     check("dependencies" in manifest, "Package manifest parsed", "Package manifest has no dependencies")
+    check(manifest.get("dependencies", {}).get("com.unity.test-framework") == "1.4.5",
+          "Unity Test Framework 1.4.5 is declared",
+          "Unity Test Framework 1.4.5 is missing from manifest")
 except Exception as exc:
     manifest = {}
     errors.append(f"Cannot parse Packages/manifest.json: {exc}")

@@ -82,3 +82,18 @@ More workers can shorten the critical path only when tasks are independent and e
 
 ### Activation requirements
 The Character Department workflow requires the repository secret `OPENAI_API_KEY`. Until the user configures it and a successful workflow run is observed, the workers have not actually executed. Generation of paid 3D assets may also require separate model/account credits and explicit cost approval.
+
+
+## Parallel production floor — second expansion
+
+Added `tools/parallel_production_floor.py` and `.github/workflows/parallel-production-floor.yml`. One bounded task is distributed to 16 independent specialist workers across four departments:
+- Environment: level design, world building, lighting, environment QA.
+- Gameplay: player engineering, interactions, mission systems, gameplay QA.
+- AI and Simulation: NPC behaviour, traffic, crowds, simulation QA.
+- Technical and QA: Unity build, Android performance, automation, integration QA.
+
+Each department has a named manager role in the workflow contract. Workers execute concurrently; their results are consolidated into one report artifact. This expands parallel planning and task decomposition, but does not yet give workers permission to write shared Unity files or claim completed 3D assets. That requires a separate artifact/code execution pipeline and review gates.
+
+## Throughput rule
+
+Adding workers can reduce elapsed time only for independent tasks. Total time is bounded by the longest dependency chain plus integration/review time. More parallel workers also increase API usage, rate-limit pressure and coordination overhead. Use parallelism for independent deliverables; serialize dependent steps such as approved concept → model → rig → animation → Unity integration. Do not equate headcount with guaranteed speed.

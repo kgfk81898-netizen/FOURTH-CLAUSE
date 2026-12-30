@@ -141,7 +141,7 @@ for(let z=-65;z<=65;z+=22){
 }
 for(let z=-62;z<=62;z+=16){streetLamp(-12.8,z);streetLamp(12.8,z)}
 // EXPANDED OPEN-WORLD DISTRICTS — Washington-inspired procedural grid.
-const CITY_LIMIT=220,BLOCK_SPACING=42;
+const CITY_LIMIT=220,BLOCK_SPACING=20;
 // Lightweight procedural buildings for distant blocks keep mobile rendering viable.
 const distantFacadeCanvas=document.createElement('canvas');distantFacadeCanvas.width=256;distantFacadeCanvas.height=256;
 const distantCtx=distantFacadeCanvas.getContext('2d');distantCtx.fillStyle='#777d80';distantCtx.fillRect(0,0,256,256);
@@ -165,11 +165,11 @@ function addCityRoad(x,z,w,d){
  const roadMesh=new THREE.Mesh(new THREE.PlaneGeometry(w,d),asphalt);
  roadMesh.rotation.x=-Math.PI/2;roadMesh.position.set(x,.04,z);roadMesh.receiveShadow=true;scene.add(roadMesh);
 }
-for(let q=-5;q<=5;q++){
+for(let q=-10;q<=10;q++){
  const p=q*BLOCK_SPACING;
- addCityRoad(p,0,13,470);addCityRoad(0,p,470,13);
+ addCityRoad(p,0,7.5,450);addCityRoad(0,p,450,7.5);
 }
-for(let gx=-5;gx<=5;gx++)for(let gz=-5;gz<=5;gz++){
+for(let gx=-10;gx<=10;gx++)for(let gz=-10;gz<=10;gz++){
  if(Math.abs(gx)<=1&&Math.abs(gz)<=1)continue;
  const cx=gx*BLOCK_SPACING,cz=gz*BLOCK_SPACING;
  if((gx*7+gz*11)%9===0){
@@ -178,7 +178,7 @@ for(let gx=-5;gx<=5;gx++)for(let gz=-5;gz<=5;gz++){
   for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)tree(cx+a*7,cz+b*7);
   continue;
  }
- const count=2+Math.abs((gx*3+gz*5)%3);
+ const count=1+Math.abs((gx*3+gz*5)%2);
  for(let n=0;n<count;n++){
   const ox=((n%2)-.5)*13+(n===2?3:0),oz=(Math.floor(n/2)-.5)*14;
   const bw=8+Math.abs(gx+n*3)%5,bd=9+Math.abs(gz+n*7)%5;
@@ -190,7 +190,7 @@ for(let gx=-5;gx<=5;gx++)for(let gz=-5;gz<=5;gz++){
   alley.rotation.x=-Math.PI/2;alley.position.set(cx+14,.065,cz);scene.add(alley);
  }
 }
-for(let q=-5;q<=5;q++)for(let k=-5;k<=5;k++){
+for(let q=-10;q<=10;q++)for(let k=-10;k<=10;k++){
  if((q+k)%2===0)streetLamp(q*BLOCK_SPACING+8,k*BLOCK_SPACING+8);
 }
 
@@ -206,13 +206,46 @@ function districtMarker(label,x,z,color=0xd0a45a){
  const beacon=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,10,8),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.5}));
  beacon.position.set(x,5,z);scene.add(beacon);
 }
-districtMarker('FEDERAL CORE',0,-100);
-districtMarker('GEORGETOWN DISTRICT',-126,-126);
-districtMarker('ROCK CREEK PARK',-126,126,0x68a77c);
-districtMarker('CAPITOL APPROACH',126,-126);
-districtMarker('POTOMAC WATERFRONT',126,126,0x6b9fba);
-districtMarker('ROSSLYN CORRIDOR',-168,0);
-districtMarker('DOWNTOWN EAST',168,0);
+districtMarker('FEDERAL CORE / WHITE HOUSE',0,-28);
+districtMarker('GEORGETOWN',-145,-92);
+districtMarker('ROCK CREEK PARK',-165,-175,0x68a77c);
+districtMarker('CAPITOL HILL',150,30);
+districtMarker('NATIONAL MALL',25,100,0x68a77c);
+districtMarker('POTOMAC RIVERFRONT',-125,165,0x6b9fba);
+districtMarker('ROSSLYN / ARLINGTON',-205,35);
+districtMarker('DOWNTOWN EAST',125,-95);
+
+
+/* WASHINGTON CORE: recognizable real-world anchors in a simplified local projection. */
+function landmarkBlock(name,x,z,w,d,h,color=0xbab2a3){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const base=new THREE.Mesh(new THREE.BoxGeometry(w+3,1.2,d+3),mat(0x77766f));base.position.y=.6;g.add(base);
+ const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color,.85));body.position.y=1.2+h/2;body.castShadow=true;body.receiveShadow=true;g.add(body);
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(w+1,.8,d+1),mat(0x77736a));roof.position.y=1.6+h;g.add(roof);
+ const label=document.createElement('canvas');label.width=512;label.height=96;const cx=label.getContext('2d');cx.fillStyle='#101820';cx.fillRect(0,0,512,96);cx.fillStyle='#e7d3aa';cx.font='bold 30px Arial';cx.textAlign='center';cx.fillText(name,256,60);
+ const sign=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(label),depthTest:false}));sign.position.set(0,h+8,0);sign.scale.set(25,4.7,1);g.add(sign);
+ cityObstacles.push({minX:x-w/2-3,maxX:x+w/2+3,minZ:z-d/2-3,maxZ:z+d/2+3});
+ return g;
+}
+landmarkBlock('THE WHITE HOUSE',-8,-34,23,17,12,0xd4d0c5);
+landmarkBlock('U.S. CAPITOL',150,42,36,24,17,0xd0c6b3);
+landmarkBlock('LINCOLN MEMORIAL',-132,105,27,19,9,0xd8d0bd);
+landmarkBlock('JEFFERSON MEMORIAL',-35,188,23,20,8,0xd4cbbb);
+landmarkBlock('UNION STATION',170,-92,28,19,13,0xb5a68f);
+landmarkBlock('TREASURY BUILDING',22,-36,26,16,10,0xc7bba6);
+// National Mall and reflecting pool form the east-west civic axis.
+const mallGreen=new THREE.Mesh(new THREE.PlaneGeometry(245,32),mat(0x314d3a));mallGreen.rotation.x=-Math.PI/2;mallGreen.position.set(15,.09,112);scene.add(mallGreen);
+for(let x=-95;x<=125;x+=18){tree(x,96);tree(x,128)}
+const reflectingPool=new THREE.Mesh(new THREE.PlaneGeometry(105,5),new THREE.MeshStandardMaterial({color:0x315d70,roughness:.18,metalness:.35}));reflectingPool.rotation.x=-Math.PI/2;reflectingPool.position.set(-32,.12,112);scene.add(reflectingPool);
+// Pennsylvania Avenue-inspired diagonal connection between the White House and Capitol.
+const pennAve=new THREE.Mesh(new THREE.PlaneGeometry(205,8),asphalt);pennAve.rotation.x=-Math.PI/2;pennAve.rotation.z=-Math.atan2(76,158);pennAve.position.set(70,.11,5);scene.add(pennAve);
+for(let t=0;t<=1;t+=.08){const x=-8+158*t,z=-34+76*t;streetLamp(x,z-7)}
+// Rock Creek parkland, Potomac edge and Rosslyn across the river.
+const rockCreekGreen=new THREE.Mesh(new THREE.PlaneGeometry(65,180),mat(0x294632));rockCreekGreen.rotation.x=-Math.PI/2;rockCreekGreen.position.set(-178,.08,-68);scene.add(rockCreekGreen);
+for(let x=-203;x<=-153;x+=12)for(let z=-145;z<=5;z+=18)tree(x,z);
+const potomac=new THREE.Mesh(new THREE.PlaneGeometry(38,380),new THREE.MeshStandardMaterial({color:0x234b60,roughness:.2,metalness:.25}));potomac.rotation.x=-Math.PI/2;potomac.position.set(-214,.04,25);scene.add(potomac);
+const rosslynGreen=new THREE.Mesh(new THREE.PlaneGeometry(45,130),mat(0x344a3c));rosslynGreen.rotation.x=-Math.PI/2;rosslynGreen.position.set(-185,.08,20);scene.add(rosslynGreen);
+for(let x=-194;x<=-178;x+=8)for(let z=-35;z<=70;z+=22)districtBuilding(x,z,7,8,24+Math.abs(z)%19,2);
 
 // A distant neoclassical civic landmark gives the skyline a recognizable D.C. character.
 const civic=new THREE.Group();scene.add(civic);civic.position.set(0,0,-78);
@@ -241,7 +274,7 @@ function trafficSignal(x,z,rotation=0){
  }
  g.position.set(x,0,z);g.rotation.y=rotation;scene.add(g);trafficSignals.push({lamps,phase:trafficSignals.length*2.7});
 }
-for(let q=-5;q<=5;q+=2)for(let k=-5;k<=5;k+=2){
+for(let q=-10;q<=10;q+=2)for(let k=-10;k<=10;k+=2){
  const x=q*BLOCK_SPACING,z=k*BLOCK_SPACING;
  if(Math.abs(x)<55&&Math.abs(z)<55)continue;
  trafficSignal(x+7,z+7,(q+k)%2?Math.PI/2:0);

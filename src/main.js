@@ -1,8 +1,8 @@
 import * as THREE from '../vendor/three.module.js';
 const canvas=document.querySelector('#world');
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x111c25);
-scene.fog=new THREE.FogExp2(0x17232b,.0018);
+scene.background=new THREE.Color(0x03080f);
+scene.fog=new THREE.FogExp2(0x08121b,.012);
 const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,900);
 const mobileDevice=matchMedia('(max-width: 900px)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 const renderer=new THREE.WebGLRenderer({canvas,antialias:!mobileDevice,powerPreference:mobileDevice?'low-power':'high-performance',stencil:false,depth:true});
@@ -10,8 +10,8 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?1.15:2));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=!mobileDevice;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-scene.add(new THREE.HemisphereLight(0xa9c4d8,0x27301e,2));
-const moon=new THREE.DirectionalLight(0xe1e9f2,2.2);moon.position.set(-25,40,15);moon.castShadow=true;scene.add(moon);
+scene.add(new THREE.HemisphereLight(0x52677d,0x101710,.42));
+const moon=new THREE.DirectionalLight(0x9aabc0,.48);moon.position.set(-25,40,15);moon.castShadow=true;scene.add(moon);
 const mat=(color,roughness=.85)=>new THREE.MeshStandardMaterial({color,roughness});
 const envMaterials={
  curb:mat(0x9b9a91,.94),metal:mat(0x303b3e,.55),wood:mat(0x594333,.86),
@@ -21,7 +21,7 @@ const envMaterials={
 const asphalt=mat(0x202a30),concrete=mat(0x51595b),stone=mat(0x77756d),dark=mat(0x10171c),glass= new THREE.MeshStandardMaterial({color:0x263b48,metalness:.55,roughness:.25});
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(520,520),mat(0x18251f));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 const road=new THREE.Mesh(new THREE.PlaneGeometry(18,150),asphalt);road.rotation.x=-Math.PI/2;road.position.y=.025;road.receiveShadow=true;scene.add(road);
-for(let z=-65;z<70;z+=9){const line=new THREE.Mesh(new THREE.BoxGeometry(.16,.035,4.5),mat(0xc3b98d));line.position.set(0,.06,z);scene.add(line)}
+for(let z=-65;z<70;z+=9){if(Math.abs(z+4)<5)continue;const line=new THREE.Mesh(new THREE.BoxGeometry(.13,.025,4.2),mat(0x777f83));line.position.set(0,.045,z);scene.add(line)}
 function box(w,h,d,material,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
 
 // WASHINGTON, D.C. — architectural building pass.
@@ -141,7 +141,7 @@ for(let side of [-1,1]){
 }
 for(let z=-65;z<=65;z+=22){
  const cross=new THREE.Mesh(new THREE.PlaneGeometry(120,7),asphalt);cross.rotation.x=-Math.PI/2;cross.position.set(0,.035,z);cross.receiveShadow=true;scene.add(cross);
- for(let x=-8;x<=8;x+=2.2){const stripe=new THREE.Mesh(new THREE.BoxGeometry(1.35,.035,5.5),mat(0xb9b9b2));stripe.position.set(x,.075,z);scene.add(stripe)}
+ for(let x=-8;x<=8.001;x+=2){const stripe=new THREE.Mesh(new THREE.BoxGeometry(1.25,.035,5.5),mat(0xb9b9b2));stripe.position.set(x,.075,z);scene.add(stripe)}
  for(const side of [-1,1])streetLamp(side*12.8,z+5);
 }
 
@@ -184,8 +184,8 @@ for(const side of [-1,1]){
  }
 }
 // A marked pedestrian crossing anchors the first playable block.
-for(let x=-8;x<=8;x+=2.1){
- const stripe=new THREE.Mesh(new THREE.BoxGeometry(1.45,.045,4.4),mat(0xd0d0c5,.82));
+for(let x=-8;x<=8.001;x+=2){
+ const stripe=new THREE.Mesh(new THREE.BoxGeometry(1.25,.045,4.4),mat(0xd0d0c5,.82));
  stripe.position.set(x,.105,-4);scene.add(stripe);
 }
 
@@ -643,7 +643,7 @@ function createVehicle(x,z,color){
  }
  g.position.set(x,0,z);scene.add(g);return g;
 }
-const parkedCars=[createVehicle(-2,-8,0x11191e),createVehicle(2,-15,0x222a30),createVehicle(-3,-23,0x343b40)];
+const parkedCars=[createVehicle(-5.8,-13,0x11191e),createVehicle(5.8,-28,0x222a30),createVehicle(-5.8,-43,0x343b40)];
 let driving=false,activeCar=null,carSpeed=0,carYaw=0;
 function nearestCar(){
  let found=null,dist=4.2;
@@ -744,7 +744,7 @@ function toggleAnnex(){
 }
 
 // AMBIENT CITY LIFE — lightweight traffic and pedestrians on district streets.
-const traffic=[];
+const traffic=[];const rainCount=700,rainPositions=new Float32Array(rainCount*3);for(let i=0;i<rainCount;i++){rainPositions[i*3]=(Math.random()-.5)*90;rainPositions[i*3+1]=Math.random()*24+1;rainPositions[i*3+2]=(Math.random()-.5)*130;}const rainGeometry=new THREE.BufferGeometry();rainGeometry.setAttribute('position',new THREE.BufferAttribute(rainPositions,3));const rain=new THREE.Points(rainGeometry,new THREE.PointsMaterial({color:0x9fb8c8,size:.045,transparent:true,opacity:.5,depthWrite:false}));scene.add(rain);
 function trafficVehicle(x,z,color,speed,direction=1){
  const g=new THREE.Group(),bodyMat=mat(color,.42);
  const body=new THREE.Mesh(new THREE.BoxGeometry(2.1,.72,4.4),bodyMat);body.position.y=.72;g.add(body);
@@ -1012,9 +1012,11 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)clearMobile
 document.addEventListener('contextmenu',e=>{if(e.target.closest('#game'))e.preventDefault()});
 document.querySelector('.pad').addEventListener('contextmenu',e=>e.preventDefault());
 document.querySelector('.pad').addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
-$('#touchInteract').addEventListener('pointerdown',e=>{e.preventDefault();interact()});
-$('#vehicleButton').addEventListener('pointerdown',e=>{e.preventDefault();toggleVehicle()});
-$('#buildingButton').addEventListener('pointerdown',e=>{e.preventDefault();toggleAnnex()});
+const joystick=$('#joystick'),joystickKnob=$('#joystickKnob');let joystickPointer=null;
+function resetJoystick(){joystickPointer=null;move.forward=move.back=move.left=move.right=0;joystickKnob.style.transform='translate(-50%,-50%)'}
+function updateJoystick(e){const r=joystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,limit=r.width*.34;let dx=e.clientX-cx,dy=e.clientY-cy;const len=Math.hypot(dx,dy);if(len>limit){dx=dx/len*limit;dy=dy/len*limit}joystickKnob.style.transform='translate(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px))';const nx=dx/limit,ny=dy/limit;move.left=nx<-.16?Math.min(1,-nx):0;move.right=nx>.16?Math.min(1,nx):0;move.forward=ny<-.16?Math.min(1,-ny):0;move.back=ny>.16?Math.min(1,ny):0}
+joystick.addEventListener('pointerdown',e=>{e.preventDefault();joystickPointer=e.pointerId;joystick.setPointerCapture(e.pointerId);updateJoystick(e)});joystick.addEventListener('pointermove',e=>{if(e.pointerId===joystickPointer){e.preventDefault();updateJoystick(e)}});joystick.addEventListener('pointerup',e=>{if(e.pointerId===joystickPointer)resetJoystick()});joystick.addEventListener('pointercancel',resetJoystick);joystick.addEventListener('lostpointercapture',resetJoystick);
+$('#touchInteract').addEventListener('pointerdown',e=>{e.preventDefault();if(driving)toggleVehicle();else if(nearestCar())toggleVehicle();else if(!insideAnnex&&player.position.distanceTo(annexDoor)<5.5)toggleAnnex();else interact()});
 function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.05);last=now;if(started&&missionState==='active'){saveClock+=dt;if(saveClock>=3){saveClock=0;saveGame()}remaining=Math.max(0,remaining-dt);if(remaining<=0){finishMission(false)}let s=Math.floor(remaining);$('#clock').textContent=[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(v=>String(v).padStart(2,'0')).join(':');let f=(keys.KeyW||keys.ArrowUp||move.forward?1:0)-(keys.KeyS||keys.ArrowDown||move.back?1:0),r=(keys.KeyD||keys.ArrowRight||move.right?1:0)-(keys.KeyA||keys.ArrowLeft||move.left?1:0);const beforeX=player.position.x,beforeZ=player.position.z;let dir=new THREE.Vector3(r,0,-f);if(driving&&activeCar){const throttle=f;const steer=r;carSpeed=THREE.MathUtils.clamp(carSpeed+throttle*dt*12,-9,18);carSpeed*=Math.pow(.94,dt*60);carYaw-=steer*dt*1.6*(Math.abs(carSpeed)/18);activeCar.rotation.y=carYaw;activeCar.position.x+=Math.sin(carYaw)*carSpeed*dt;activeCar.position.z-=Math.cos(carYaw)*carSpeed*dt;player.position.copy(activeCar.position)}else if(dir.lengthSq()>0){dir.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);player.position.addScaledVector(dir,dt*6);player.rotation.y=Math.atan2(-dir.x,-dir.z)}const nextX=THREE.MathUtils.clamp(player.position.x,insideAnnex?-7.7:inHangar?-23:-CITY_LIMIT,insideAnnex?7.7:inHangar?23:CITY_LIMIT),nextZ=THREE.MathUtils.clamp(player.position.z,insideAnnex?-7.1:inHangar?-333:-CITY_LIMIT,insideAnnex?7.15:inHangar?-267:CITY_LIMIT);
  const blocked=!insideAnnex&&!inHangar&&cityObstacles.some(o=>nextX>o.minX&&nextX<o.maxX&&nextZ>o.minZ&&nextZ<o.maxZ);
  if(!blocked){player.position.x=nextX;player.position.z=nextZ;if(driving&&activeCar)activeCar.position.set(nextX,0,nextZ)}else{player.position.x=beforeX;player.position.z=beforeZ;if(driving&&activeCar){activeCar.position.set(beforeX,0,beforeZ);carSpeed=0}}
@@ -1026,8 +1028,8 @@ function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/
 /* OFFICIAL DC GIS IMPORT — real road centerlines and 2023 roof footprints.
    Coordinates are transformed into the game's local Washington projection. */
 const dcGISStatus=document.createElement('div');
-dcGISStatus.id='dcGISStatus';dcGISStatus.textContent='WASHINGTON GIS: CONNECTING';
-Object.assign(dcGISStatus.style,{position:'absolute',left:'12px',bottom:'12px',zIndex:'8',padding:'7px 10px',background:'#101a20dd',border:'1px solid #b89a68',color:'#e7d7b8',font:'11px monospace',letterSpacing:'.06em',pointerEvents:'none'});
+dcGISStatus.id='dcGISStatus';dcGISStatus.textContent='DC GIS';
+Object.assign(dcGISStatus.style,{position:'absolute',left:'8px',bottom:'6px',zIndex:'1',padding:'2px 4px',background:'transparent',border:'0',color:'#aebbc455',font:'7px monospace',letterSpacing:'.04em',pointerEvents:'none'});
 document.querySelector('#game')?.appendChild(dcGISStatus);
 const DC_ORIGIN={lon:-77.0365,lat:38.8977};
 const DC_SCALE=.04;

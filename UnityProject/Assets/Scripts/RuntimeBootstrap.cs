@@ -82,6 +82,24 @@ namespace FourthClause
                     triangles.Add(start); triangles.Add(start+2); triangles.Add(start+3);
                 }
             }
+            // Add matching broken lane markings to the east-west roads.
+            for(int i=-half;i<=half;i++)
+            {
+                float z=i*blockSpacing;
+                for(float x=-extent;x<extent;x+=11f)
+                {
+                    int start=vertices.Count;
+                    vertices.Add(new Vector3(x-2.1f,.108f,z-.065f));
+                    vertices.Add(new Vector3(x-2.1f,.108f,z+.065f));
+                    vertices.Add(new Vector3(x+2.1f,.108f,z+.065f));
+                    vertices.Add(new Vector3(x+2.1f,.108f,z-.065f));
+                    uvs.Add(new Vector2(0,0)); uvs.Add(new Vector2(0,1));
+                    uvs.Add(new Vector2(1,1)); uvs.Add(new Vector2(1,0));
+                    triangles.Add(start); triangles.Add(start+1); triangles.Add(start+2);
+                    triangles.Add(start); triangles.Add(start+2); triangles.Add(start+3);
+                }
+            }
+
             var mesh=new Mesh { name="Combined road markings" };
             mesh.indexFormat=vertices.Count>65535
                 ? UnityEngine.Rendering.IndexFormat.UInt32

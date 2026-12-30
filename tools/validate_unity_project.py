@@ -5,7 +5,7 @@ import json
 import re
 import sys
 
-ROOT = Path(__file__).resolve().parents[2] / "UnityProject"
+ROOT = Path(__file__).resolve().parents[1] / "UnityProject"
 errors, warnings, passed = [], [], []
 
 def check(condition, ok, bad):

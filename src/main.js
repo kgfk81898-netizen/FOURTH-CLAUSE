@@ -3,7 +3,7 @@ const canvas=document.querySelector('#world');
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x111c25);
 scene.fog=new THREE.FogExp2(0x17232b,.0018);
-const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,900);
+const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,900);
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
 const mobileDevice=matchMedia('(max-width: 900px)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?1.5:2));
@@ -180,6 +180,28 @@ for(let x=-8;x<=8;x+=2.1){
  const stripe=new THREE.Mesh(new THREE.BoxGeometry(1.45,.045,4.4),mat(0xd0d0c5,.82));
  stripe.position.set(x,.105,-4);scene.add(stripe);
 }
+
+// PRIMARY PLAY SPACE — close street canyon, scaled for the actual player camera.
+// The first block is deliberately framed with full-height façades, not distant skyline props.
+for(const side of [-1,1]){
+ facadeBuilding(side*18.2,-24,9.2,15,24,side<0?0:2);
+ facadeBuilding(side*18.8,-51,10.4,16,29,side<0?1:4);
+ facadeBuilding(side*19.4,5,9.8,14,21,side<0?3:1);
+ // Ground-floor shopfront glazing, stone lintels and illuminated entry recesses.
+ for(const z of [-24,-51,5]){
+  const front=side*18.2;
+  const storefront=new THREE.Mesh(new THREE.BoxGeometry(.08,2.45,5.8),new THREE.MeshStandardMaterial({color:0x1c3038,metalness:.35,roughness:.24,emissive:0x101c22,emissiveIntensity:.18}));
+  storefront.position.set(front-side*4.66,1.65,z+7.65);scene.add(storefront);
+  const lintel=new THREE.Mesh(new THREE.BoxGeometry(.22,.22,6.2),mat(0xc4b69e,.78));
+  lintel.position.set(front-side*4.7,3.02,z+7.65);scene.add(lintel);
+  for(const dz of [-2.8,2.8]){
+   const pier=new THREE.Mesh(new THREE.BoxGeometry(.32,3.2,.28),mat(0xaaa292,.88));
+   pier.position.set(front-side*4.72,1.65,z+7.65+dz);scene.add(pier);
+  }
+ }
+}
+// Pull the camera down into the street and aim along the road rather than at floating skyline labels.
+
 
 // ARCHITECTURAL STREET-FRONT PASS — ground-level facades, not distant skyline blocks.
 function streetFrontBuilding(x,z,side,variant=0){
@@ -973,7 +995,7 @@ function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/
  updateTrafficSignals(now);
  traffic.forEach(v=>{v.group.position.z+=dt*v.speed*v.direction;if(v.group.position.z>235)v.group.position.z=-235;if(v.group.position.z< -235)v.group.position.z=235;});
  pedestrians.forEach(p=>{p.group.position.z=p.originZ+Math.sin(now*.00035+p.phase)*3.5;p.group.position.x=p.originX+Math.sin(now*.00022+p.phase)*.8;});
- items.forEach(it=>{if(!it.found){it.group.rotation.y+=dt*.8;it.core.position.y=.9+Math.sin(now*.002)*.12}});if(extraction.visible){extraction.rotation.y+=dt*.35;if(player.position.distanceTo(extraction.position)<2.8){beginExtractionScene()}}}let target=new THREE.Vector3(player.position.x,insideAnnex?1.5:inHangar?2:driving?2.2:1.5,player.position.z);let offset=new THREE.Vector3(0,insideAnnex?3.8:inHangar?6.2:driving?6.2:5.4,insideAnnex?7.2:inHangar?12:driving?12:11).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.lerp(target.clone().add(offset),.16);const lookAhead=target.clone().add(new THREE.Vector3(0,insideAnnex?.1:inHangar?.2:.15,insideAnnex?-1.5:inHangar?-3.5:-9).applyAxisAngle(new THREE.Vector3(0,1,0),yaw));camera.lookAt(lookAhead);updateInteractionHint();renderer.render(scene,camera)}
+ items.forEach(it=>{if(!it.found){it.group.rotation.y+=dt*.8;it.core.position.y=.9+Math.sin(now*.002)*.12}});if(extraction.visible){extraction.rotation.y+=dt*.35;if(player.position.distanceTo(extraction.position)<2.8){beginExtractionScene()}}}let target=new THREE.Vector3(player.position.x,insideAnnex?1.5:inHangar?2:driving?2.2:1.5,player.position.z);let offset=new THREE.Vector3(0,insideAnnex?3.8:inHangar?6.2:driving?6.2:4.4,insideAnnex?7.2:inHangar?12:driving?12:8.6).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.lerp(target.clone().add(offset),.18);const lookAhead=target.clone().add(new THREE.Vector3(0,insideAnnex?.1:inHangar?.2:.1,insideAnnex?-1.5:inHangar?-3.5:-8).applyAxisAngle(new THREE.Vector3(0,1,0),yaw));camera.lookAt(lookAhead);updateInteractionHint();renderer.render(scene,camera)}
 
 /* OFFICIAL DC GIS IMPORT — real road centerlines and 2023 roof footprints.
    Coordinates are transformed into the game's local Washington projection. */

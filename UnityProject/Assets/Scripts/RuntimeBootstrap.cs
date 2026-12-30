@@ -12,8 +12,9 @@ namespace FourthClause
 
         private void Start()
         {
-            Application.targetFrameRate = 60;
+            RenderingQualityBootstrap.Apply();
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
+            Random.InitState(412);
             BuildLighting();
             BuildCity();
             BuildPlayer();

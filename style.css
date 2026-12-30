@@ -21,3 +21,23 @@
 #rotateNotice .rotate-icon{font-size:64px;transform:rotate(90deg);line-height:1.2}
 @media (orientation:portrait) and (max-width:900px){#rotateNotice{display:flex}#game{visibility:hidden}}
 @media (orientation:landscape) and (max-width:900px){#rotateNotice{display:none}#game{visibility:visible}}
+
+/* Phone-first landscape layout: keep controls inside safe screen bounds. */
+@media (max-width: 900px) {
+  .mobile { left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); justify-content:space-between; align-items:flex-end; gap:10px; }
+  .mobile .pad button { width:clamp(38px,7vw,54px); height:clamp(36px,7vw,50px); font-size:clamp(15px,2.5vw,20px); }
+  .mobile .actionButtons { max-width:clamp(112px,19vw,170px); }
+  .mobile .interact,.mobile .vehicleButton { min-height:42px; font-size:clamp(9px,1.7vw,12px); padding:10px 8px; }
+  .mission { top:max(54px, env(safe-area-inset-top)); left:max(10px,env(safe-area-inset-left)); width:min(260px,34vw); }
+  .intel { right:max(10px,env(safe-area-inset-right)); bottom: max(90px, calc(env(safe-area-inset-bottom) + 78px)); width:min(210px,28vw); max-height:24vh; }
+  .topbar { padding: max(8px,env(safe-area-inset-top)) 14px 8px; }
+  .start-card { width:min(560px,calc(100% - 28px)); padding:clamp(18px,3vw,28px); }
+}
+@media (max-width: 900px) and (orientation: portrait) {
+  #rotateNotice { display:flex; }
+  #game { visibility:hidden; }
+}
+@media (max-width: 900px) and (orientation: landscape) {
+  #rotateNotice { display:none; }
+  #game { visibility:visible; }
+}

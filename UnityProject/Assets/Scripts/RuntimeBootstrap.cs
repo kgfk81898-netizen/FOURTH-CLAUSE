@@ -347,7 +347,11 @@ namespace FourthClause
         }
         private static Material MakeMaterial(string name,Color color,float metallic,float roughness)
         {
-            var shader=Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard");
+            // Use a shader supported by the active render pipeline. The project currently has the URP package installed but no serialized URP asset assigned, so selecting URP/Lit unconditionally can render every generated surface magenta in the Built-in pipeline.
+            bool usingUrp=GraphicsSettings.currentRenderPipeline!=null;
+            var shader=usingUrp?Shader.Find("Universal Render Pipeline/Lit"):Shader.Find("Standard");
+            shader??=Shader.Find("Standard");
+            if(shader==null)throw new System.InvalidOperationException("FOURTH CLAUSE could not find a compatible material shader.");
             var m=new Material(shader){name=name,color=color};
             if(m.HasProperty("_Metallic"))m.SetFloat("_Metallic",metallic);
             if(m.HasProperty("_Smoothness"))m.SetFloat("_Smoothness",1f-roughness);

@@ -20,6 +20,12 @@ jobs:
         uses: actions/configure-pages@v5
         with:
           enablement: true
+      - name: Validate browser game JavaScript
+        run: |
+          node --version
+          node --check src/main.js
+          test -s vendor/three.module.js
+          test -s index.html
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:

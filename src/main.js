@@ -35,6 +35,9 @@ const mat=(color,roughness=.85)=>new THREE.MeshStandardMaterial({color,roughness
 const headlampMaterial=new THREE.MeshBasicMaterial({color:0xfff0c8});
 const tailLampMaterial=new THREE.MeshBasicMaterial({color:0xff3024});
 const vehicleLampGeometry=new THREE.BoxGeometry(.34,.15,.055);
+const vehicleBodyGeometry=new THREE.BoxGeometry(2.1,.72,4.4);
+const vehicleCabinGeometry=new THREE.BoxGeometry(1.72,.66,2.05);
+const vehicleWheelGeometry=new THREE.CylinderGeometry(.32,.32,.18,12);
 function addVehicleLamps(group){
  for(const x of [-.66,.66]){
   const front=new THREE.Mesh(vehicleLampGeometry,headlampMaterial);front.position.set(x,.91,-2.215);group.add(front);
@@ -664,11 +667,11 @@ function updateTrafficSignals(now){
 // Parked vehicles with a simple enter/exit driving system.
 function createVehicle(x,z,color){
  const g=new THREE.Group(),bodyMat=mat(color,.42);
- const body=new THREE.Mesh(new THREE.BoxGeometry(2.1,.72,4.4),bodyMat);body.position.y=.72;g.add(body);
- const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.72,.66,2.05),glass);cabin.position.set(0,1.38,-.18);g.add(cabin);
+ const body=new THREE.Mesh(vehicleBodyGeometry,bodyMat);body.position.y=.72;g.add(body);
+ const cabin=new THREE.Mesh(vehicleCabinGeometry,glass);cabin.position.set(0,1.38,-.18);g.add(cabin);
  addVehicleLamps(g);
  for(const dx of [-.88,.88])for(const dz of [-1.42,1.42]){
-  const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,.18,12),dark);wheel.rotation.z=Math.PI/2;wheel.position.set(dx,.38,dz);g.add(wheel);
+  const wheel=new THREE.Mesh(vehicleWheelGeometry,dark);wheel.rotation.z=Math.PI/2;wheel.position.set(dx,.38,dz);g.add(wheel);
  }
  g.position.set(x,0,z);scene.add(g);return g;
 }
@@ -776,11 +779,11 @@ function toggleAnnex(){
 const traffic=[];const rainCount=700,rainPositions=new Float32Array(rainCount*3);for(let i=0;i<rainCount;i++){rainPositions[i*3]=(Math.random()-.5)*90;rainPositions[i*3+1]=Math.random()*24+1;rainPositions[i*3+2]=(Math.random()-.5)*130;}const rainGeometry=new THREE.BufferGeometry();rainGeometry.setAttribute('position',new THREE.BufferAttribute(rainPositions,3));const rain=new THREE.Points(rainGeometry,new THREE.PointsMaterial({color:0x9fb8c8,size:.045,transparent:true,opacity:.5,depthWrite:false}));scene.add(rain);
 function trafficVehicle(x,z,color,speed,direction=1){
  const g=new THREE.Group(),bodyMat=mat(color,.42);
- const body=new THREE.Mesh(new THREE.BoxGeometry(2.1,.72,4.4),bodyMat);body.position.y=.72;g.add(body);
- const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.72,.66,2.05),glass);cabin.position.set(0,1.38,-.18);g.add(cabin);
+ const body=new THREE.Mesh(vehicleBodyGeometry,bodyMat);body.position.y=.72;g.add(body);
+ const cabin=new THREE.Mesh(vehicleCabinGeometry,glass);cabin.position.set(0,1.38,-.18);g.add(cabin);
  addVehicleLamps(g);
  for(const dx of [-.88,.88])for(const dz of [-1.42,1.42]){
-  const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,.18,10),dark);wheel.rotation.z=Math.PI/2;wheel.position.set(dx,.38,dz);g.add(wheel);
+  const wheel=new THREE.Mesh(vehicleWheelGeometry,dark);wheel.rotation.z=Math.PI/2;wheel.position.set(dx,.38,dz);g.add(wheel);
  }
  g.position.set(x,0,z);scene.add(g);traffic.push({group:g,speed,direction});
 }

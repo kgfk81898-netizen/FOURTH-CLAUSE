@@ -68,6 +68,20 @@ jobs:
           console.log('Android WebGL performance profile and initialization order verified.');
           JS
 
+      - name: Check rain particle animation
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+          const source = readFileSync('src/main.js', 'utf8');
+          const rainUpdate = source.indexOf('rainPositions[y]-=dt*18');
+          const dirtyFlag = source.indexOf('rainGeometry.attributes.position.needsUpdate=true');
+          const animate = source.indexOf('function animate(now)');
+          if (animate < 0 || rainUpdate < animate || dirtyFlag < rainUpdate) {
+            throw new Error('Rain particles must move and update their GPU buffer in the animation loop');
+          }
+          console.log('Rain particle animation is wired into the render loop.');
+          JS
+
       - name: Check street prop initialization order
         run: |
           node --input-type=module <<'JS'

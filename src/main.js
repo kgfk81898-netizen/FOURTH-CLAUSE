@@ -224,6 +224,11 @@ function gridStreetName(name,x,z,rotation=0){
 }
 // STREET-LEVEL ENVIRONMENT PASS: planted verges, street furniture and pedestrian details.
 const urbanPropMaterials={metal:mat(0x30383a,.55),stone:mat(0x77766e,.92),wood:mat(0x594735,.88),green:mat(0x294735,.95),bin:mat(0x344b4b,.72)};
+const envMaterials={
+ curb:mat(0x9b9a91,.94),metal:mat(0x303b3e,.55),wood:mat(0x594333,.86),
+ grass:mat(0x39583d,.98),leaf:mat(0x536b48,.96),stone:mat(0xb7ad9a,.88),
+ water:mat(0x3c6878,.28)
+};
 function streetBenchLegacy(x,z,rot=0){
  const g=new THREE.Group();
  const seat=new THREE.Mesh(new THREE.BoxGeometry(1.65,.12,.48),urbanPropMaterials.wood);seat.position.y=.58;g.add(seat);
@@ -381,11 +386,6 @@ function tree(x,z){
 }
 
 /* URBAN ENVIRONMENT DETAIL PASS — street furniture, curbs, planting and waterfront dressing. */
-const envMaterials={
- curb:mat(0x9b9a91,.94),metal:mat(0x303b3e,.55),wood:mat(0x594333,.86),
- grass:mat(0x39583d,.98),leaf:mat(0x536b48,.96),stone:mat(0xb7ad9a,.88),
- water:mat(0x3c6878,.28)
-};
 function streetBenchDetailed(x,z,rotation=0){
  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rotation;
  const seat=new THREE.Mesh(new THREE.BoxGeometry(2.1,.14,.52),envMaterials.wood);seat.position.y=.72;g.add(seat);

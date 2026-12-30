@@ -782,7 +782,10 @@ async function requestLandscapeMode(){
  try{if(screen.orientation?.lock)await screen.orientation.lock('landscape')}catch(e){console.info('Landscape lock unavailable; rotate device manually.',e)}
 }
 const restored=loadGame();$('#begin').textContent=restored?'RESUME OPERATION':'ENTER OPERATION';$('#begin').addEventListener('click',async()=>{
- await requestLandscapeMode();started=true;$('#start').style.display='none';
+ // Start immediately on the tap; never leave the launch card blocking the game
+ // while a mobile browser decides whether to grant fullscreen/orientation lock.
+ started=true;$('#start').style.display='none';
+ await requestLandscapeMode();
  if(innerWidth>800)renderer.domElement.requestPointerLock?.();
  notify(restored?'SAVE RESTORED':'OPERATION STARTED')
 });

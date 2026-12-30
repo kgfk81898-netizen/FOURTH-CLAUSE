@@ -225,8 +225,29 @@ const spire=new THREE.Mesh(new THREE.CylinderGeometry(.18,.32,3,8),mat(0xaaa395)
 function tree(x,z){let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.25,2.6,7),mat(0x49382a));trunk.position.set(x,1.3,z);scene.add(trunk);let crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.6,1),mat(0x263c32));crown.position.set(x,3.5,z);crown.scale.set(1,1.25,1);crown.castShadow=true;scene.add(crown)}
 for(let z=-65;z<70;z+=8){tree(-14-Math.sin(z)*2,z);tree(14+Math.cos(z)*2,z)}
 // Parked convoy vehicles: environmental landmarks, not combat targets.
-function car(x,z,color){const body=mat(color,.45);box(2.1,.65,4.4,body,x,.75,z);box(1.65,.65,1.9,glass,x,1.35,z-.15);for(let dx of [-.8,.8])for(let dz of [-1.35,1.35]){let w=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,.18,12),dark);w.rotation.z=Math.PI/2;w.position.set(x+dx,.4,z+dz);scene.add(w)}}
-car(-2,-8,0x11191e);car(2,-15,0x222a30);car(-3,-23,0x343b40);
+// Parked vehicles with a simple enter/exit driving system.
+function createVehicle(x,z,color){
+ const g=new THREE.Group(),bodyMat=mat(color,.42);
+ const body=new THREE.Mesh(new THREE.BoxGeometry(2.1,.72,4.4),bodyMat);body.position.y=.72;g.add(body);
+ const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.72,.66,2.05),glass);cabin.position.set(0,1.38,-.18);g.add(cabin);
+ for(const dx of [-.88,.88])for(const dz of [-1.42,1.42]){
+  const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,.18,12),dark);wheel.rotation.z=Math.PI/2;wheel.position.set(dx,.38,dz);g.add(wheel);
+ }
+ g.position.set(x,0,z);scene.add(g);return g;
+}
+const parkedCars=[createVehicle(-2,-8,0x11191e),createVehicle(2,-15,0x222a30),createVehicle(-3,-23,0x343b40)];
+let driving=false,activeCar=null,carSpeed=0,carYaw=0;
+function nearestCar(){
+ let found=null,dist=4.2;
+ for(const v of parkedCars){const d=player.position.distanceTo(v.position);if(d<dist){found=v;dist=d}}
+ return found;
+}
+function toggleVehicle(){
+ if(!started)return;
+ if(driving){driving=false;player.visible=true;player.position.set(activeCar.position.x+2.4,0,activeCar.position.z);activeCar=null;carSpeed=0;notify('EXITED VEHICLE');return}
+ const v=nearestCar();if(!v){notify('NO VEHICLE IN REACH');return}
+ activeCar=v;driving=true;player.visible=false;carSpeed=0;carYaw=v.rotation.y;yaw=carYaw;notify('VEHICLE CONTROL — W/S DRIVE, A/D STEER');
+}
 
 
 // AMBIENT CITY LIFE — lightweight traffic and pedestrians on district streets.
@@ -311,7 +332,7 @@ function notify(t){$('#toast').textContent=t;$('#toast').classList.add('show');c
 function interact(){if(!started)return;let nearest=null,dist=2.7;for(const it of items){if(it.found)continue;let d=player.position.distanceTo(it.group.position);if(d<dist){nearest=it;dist=d}}if(!nearest){notify('NO EVIDENCE IN REACH');return}nearest.found=true;nearest.group.visible=false;let n=items.filter(x=>x.found).length;$('#count').textContent=n;$('#progress').style.width=(n/3*100)+'%';let p=document.createElement('p');p.textContent='✓ '+nearest.data.name+' — '+nearest.data.detail;$('#intel').append(p);notify('EVIDENCE SECURED: '+nearest.data.name);if(n===3){$('#objective').textContent='Evidence secured. Reach the marked extraction point beside the convoy vehicle.';extraction.visible=true;notify('NEW OBJECTIVE — REACH EXTRACTION')}}
 function finishMission(success){if(missionState!=='active')return;missionState=success?'complete':'failed';started=false;$('#endTitle').textContent=success?'OPERATION COMPLETE':'WINDOW EXPIRED';$('#endCopy').textContent=success?'Cole secured the evidence and reached the extraction point. The Meridian trail is now in intelligence custody.':'The statutory window expired before Cole could complete the operation.';$('#end').classList.add('visible');}
 $('#begin').addEventListener('click',()=>{started=true;$('#start').style.display='none';if(innerWidth>800)renderer.domElement.requestPointerLock?.()});
-document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact()});
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='KeyF')toggleVehicle()});
 document.addEventListener('keyup',e=>keys[e.code]=false);
 renderer.domElement.addEventListener('click',()=>{if(started&&innerWidth>800&&document.pointerLockElement!==canvas)canvas.requestPointerLock?.()});
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas){yaw-=e.movementX*.002;pitch=Math.max(-.65,Math.min(.35,pitch-e.movementY*.0015))}});
@@ -345,11 +366,12 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest('#game'))e.preve
 document.querySelector('.pad').addEventListener('contextmenu',e=>e.preventDefault());
 document.querySelector('.pad').addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 $('#touchInteract').addEventListener('pointerdown',e=>{e.preventDefault();interact()});
-function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.05);last=now;if(started&&missionState==='active'){remaining=Math.max(0,remaining-dt);if(remaining<=0){finishMission(false)}let s=Math.floor(remaining);$('#clock').textContent=[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(v=>String(v).padStart(2,'0')).join(':');let f=(keys.KeyW||keys.ArrowUp||move.forward?1:0)-(keys.KeyS||keys.ArrowDown||move.back?1:0),r=(keys.KeyD||keys.ArrowRight||move.right?1:0)-(keys.KeyA||keys.ArrowLeft||move.left?1:0);const beforeX=player.position.x,beforeZ=player.position.z;let dir=new THREE.Vector3(r,0,-f);if(dir.lengthSq()>0){dir.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);player.position.addScaledVector(dir,dt*6);player.rotation.y=Math.atan2(-dir.x,-dir.z)}const nextX=THREE.MathUtils.clamp(player.position.x,-CITY_LIMIT,CITY_LIMIT),nextZ=THREE.MathUtils.clamp(player.position.z,-CITY_LIMIT,CITY_LIMIT);
+$('#vehicleButton').addEventListener('pointerdown',e=>{e.preventDefault();toggleVehicle()});
+function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.05);last=now;if(started&&missionState==='active'){remaining=Math.max(0,remaining-dt);if(remaining<=0){finishMission(false)}let s=Math.floor(remaining);$('#clock').textContent=[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(v=>String(v).padStart(2,'0')).join(':');let f=(keys.KeyW||keys.ArrowUp||move.forward?1:0)-(keys.KeyS||keys.ArrowDown||move.back?1:0),r=(keys.KeyD||keys.ArrowRight||move.right?1:0)-(keys.KeyA||keys.ArrowLeft||move.left?1:0);const beforeX=player.position.x,beforeZ=player.position.z;let dir=new THREE.Vector3(r,0,-f);if(driving&&activeCar){const throttle=f;const steer=r;carSpeed=THREE.MathUtils.clamp(carSpeed+throttle*dt*12,-9,18);carSpeed*=Math.pow(.94,dt*60);carYaw-=steer*dt*1.6*(Math.abs(carSpeed)/18);activeCar.rotation.y=carYaw;activeCar.position.x+=Math.sin(carYaw)*carSpeed*dt;activeCar.position.z-=Math.cos(carYaw)*carSpeed*dt;player.position.copy(activeCar.position)}else if(dir.lengthSq()>0){dir.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);player.position.addScaledVector(dir,dt*6);player.rotation.y=Math.atan2(-dir.x,-dir.z)}const nextX=THREE.MathUtils.clamp(player.position.x,-CITY_LIMIT,CITY_LIMIT),nextZ=THREE.MathUtils.clamp(player.position.z,-CITY_LIMIT,CITY_LIMIT);
  const blocked=cityObstacles.some(o=>nextX>.0+o.minX&&nextX<o.maxX&&nextZ>o.minZ&&nextZ<o.maxZ);
- if(!blocked){player.position.x=nextX;player.position.z=nextZ}else{player.position.x=beforeX;player.position.z=beforeZ;}
+ if(!blocked){player.position.x=nextX;player.position.z=nextZ;if(driving&&activeCar)activeCar.position.set(nextX,0,nextZ)}else{player.position.x=beforeX;player.position.z=beforeZ;if(driving&&activeCar){activeCar.position.set(beforeX,0,beforeZ);carSpeed=0}}
  traffic.forEach(v=>{v.group.position.z+=dt*v.speed*v.direction;if(v.group.position.z>235)v.group.position.z=-235;if(v.group.position.z< -235)v.group.position.z=235;});
  pedestrians.forEach(p=>{p.group.position.z=p.originZ+Math.sin(now*.00035+p.phase)*3.5;p.group.position.x=p.originX+Math.sin(now*.00022+p.phase)*.8;});
- items.forEach(it=>{if(!it.found){it.group.rotation.y+=dt*.8;it.core.position.y=.9+Math.sin(now*.002)*.12}});if(extraction.visible){extraction.rotation.y+=dt*.35;if(player.position.distanceTo(extraction.position)<2.8){finishMission(true)}}}let target=new THREE.Vector3(player.position.x,1.5,player.position.z);let offset=new THREE.Vector3(0,3.1,7.2).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.lerp(target.clone().add(offset),.12);camera.lookAt(target.clone().add(new THREE.Vector3(0,.25,0)));renderer.render(scene,camera)}
+ items.forEach(it=>{if(!it.found){it.group.rotation.y+=dt*.8;it.core.position.y=.9+Math.sin(now*.002)*.12}});if(extraction.visible){extraction.rotation.y+=dt*.35;if(player.position.distanceTo(extraction.position)<2.8){finishMission(true)}}}let target=new THREE.Vector3(player.position.x,driving?2.2:1.5,player.position.z);let offset=new THREE.Vector3(0,driving?5.2:3.1,driving?10:7.2).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.lerp(target.clone().add(offset),.12);camera.lookAt(target.clone().add(new THREE.Vector3(0,.25,0)));renderer.render(scene,camera)}
 requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});

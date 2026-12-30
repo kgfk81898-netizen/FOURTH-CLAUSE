@@ -19,34 +19,99 @@ const road=new THREE.Mesh(new THREE.PlaneGeometry(18,150),asphalt);road.rotation
 for(let z=-65;z<70;z+=9){const line=new THREE.Mesh(new THREE.BoxGeometry(.16,.035,4.5),mat(0xc3b98d));line.position.set(0,.06,z);scene.add(line)}
 function box(w,h,d,material,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
 
-// WASHINGTON, D.C. EXPANSION — procedural city district around the parkway.
-// Landmark silhouettes and street proportions are interpretive game art, not a surveyed replica.
+// WASHINGTON, D.C. — architectural building pass.
+// Buildings now use distinct silhouettes and architectural details rather than
+// repeating plain rectangular blocks. Dimensions remain stylized game scale.
+function addMesh(geometry,material,x,y,z,parent=scene){
+ const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+}
+function triangularPediment(width,height,depth,material,x,y,z,parent=scene){
+ const shape=new THREE.Shape();shape.moveTo(-width/2,0);shape.lineTo(width/2,0);shape.lineTo(0,height);shape.closePath();
+ const geo=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.06,bevelThickness:.05});
+ return addMesh(geo,material,x,y,z,parent);
+}
 function facadeBuilding(x,z,w,d,h,style=0){
- const palette=[0x85847d,0x777b7b,0x99948a,0x666f73,0xaaa397];
- const shell=mat(palette[style%palette.length],.9),trim=mat(0xb4ad9e,.82);
- box(w,h,d,shell,x,h/2,z);
- // Raised roofline, stone belt courses and a recessed entrance.
- box(w+.35,.38,d+.35,trim,x,h+.12,z);
- box(w+.2,.18,d+.2,trim,x,h*.72,z);
- const cols=Math.max(2,Math.floor(w/1.7)),rows=Math.max(2,Math.floor((h-2)/1.65));
- const winMat=new THREE.MeshStandardMaterial({color:0x263b49,metalness:.25,roughness:.32,emissive:0x101c25});
- for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
-  const wx=x-w/2+(col+.5)*w/cols, wy=1.45+row*1.55;
-  if(wy>h-1)continue;
-  box(.72,.92,.055,winMat,wx,wy,z+d/2+.035);
-  box(.72,.055,.07,trim,wx,wy-.49,z+d/2+.07);
+ const palette=[0xaaa397,0x858b8c,0x9c9384,0x747c80,0xb1aa9c];
+ const shell=mat(palette[style%palette.length],.88),trim=mat(0xc5bba9,.78),base=mat(0x625f58,.92);
+ const winMat=new THREE.MeshStandardMaterial({color:0x243b49,metalness:.28,roughness:.3,emissive:0x182733,emissiveIntensity:.22});
+ const floors=Math.max(3,Math.floor((h-2)/2.15)),cols=Math.max(3,Math.floor(w/1.65));
+ // Broad stone plinth and steps.
+ addMesh(new THREE.BoxGeometry(w+.8,.75,d+.8),base,x,.38,z);
+ addMesh(new THREE.BoxGeometry(w+.35,.22,d+.35),trim,x,.86,z);
+ if(style===0){
+  // Federal / neoclassical civic building: raised central portico and pediment.
+  addMesh(new THREE.BoxGeometry(w,h-1.2,d),shell,x,(h+1.2)/2,z);
+  addMesh(new THREE.BoxGeometry(w+.5,.38,d+.45),trim,x,h-.35,z);
+  addMesh(new THREE.BoxGeometry(w*.52,.35,.9),trim,x,3.25,z+d/2+.25);
+  triangularPediment(w*.58,2.15,.42,trim,x-w*.29,h-.15,z+d/2+.08);
+  for(let i=0;i<6;i++){
+   const cx=x-w*.24+i*(w*.48/5);
+   addMesh(new THREE.CylinderGeometry(.16,.2,3.05,12),trim,cx,1.75,z+d/2+.45);
+   addMesh(new THREE.CylinderGeometry(.25,.25,.16,12),trim,cx,3.32,z+d/2+.45);
+  }
+  addMesh(new THREE.BoxGeometry(w*.64,.28,.7),trim,x,3.45,z+d/2+.38);
+ }else if(style===1){
+  // Art-deco tower with setbacks and vertical stone fins.
+  addMesh(new THREE.BoxGeometry(w,h*.72,d),shell,x,h*.36+.9,z);
+  addMesh(new THREE.BoxGeometry(w*.82,h*.16,d*.86),shell,x,h*.72+h*.08,z);
+  addMesh(new THREE.BoxGeometry(w*.58,h*.12,d*.66),shell,x,h*.86+h*.06,z);
+  addMesh(new THREE.CylinderGeometry(w*.19,w*.19,.9,12),trim,x,h+1.25,z);
+  for(let i=0;i<7;i++){
+   const xx=x-w*.43+i*w*.143;
+   addMesh(new THREE.BoxGeometry(.12,h*.72+.1,.16),trim,xx,h*.36+.95,z+d/2+.08);
+  }
+ }else if(style===2){
+  // Beaux-Arts / mansard roof with dormers and a strong cornice.
+  addMesh(new THREE.BoxGeometry(w,h-2,d),shell,x,h/2+1,z);
+  addMesh(new THREE.BoxGeometry(w+.55,.48,d+.55),trim,x,h,z);
+  addMesh(new THREE.CylinderGeometry(w*.53,w*.59,2.3,4,1),mat(0x4c5050,.72),x,h+1.25,z);
+  for(let i=0;i<5;i++){
+   const xx=x-w*.38+i*w*.19;
+   addMesh(new THREE.BoxGeometry(.78,1.05,.12),winMat,xx,h+.35,z+d*.24);
+   addMesh(new THREE.ConeGeometry(.55,.55,4),trim,xx,h+1.12,z+d*.24);
+  }
+ }else if(style===3){
+  // Rounded institutional tower: cylindrical mass with a circular crown.
+  addMesh(new THREE.CylinderGeometry(w*.48,w*.52,h,24),shell,x,h/2+.9,z);
+  addMesh(new THREE.CylinderGeometry(w*.53,w*.53,.48,24),trim,x,h+.9,z);
+  addMesh(new THREE.CylinderGeometry(w*.4,w*.47,1.35,24),shell,x,h+1.75,z);
+  for(let row=0;row<floors;row++)for(let col=0;col<18;col++){
+   const ang=col*Math.PI/9,rad=w*.485;
+   const win=addMesh(new THREE.BoxGeometry(.52,.78,.08),winMat,x+Math.sin(ang)*rad,1.65+row*2.05,z+Math.cos(ang)*rad);
+   win.rotation.y=ang;
+  }
+ }else{
+  // Modern government office with curved corner drums and staggered wings.
+  addMesh(new THREE.BoxGeometry(w,h,d),shell,x,h/2+.9,z);
+  for(const sx of [-1,1]){
+   addMesh(new THREE.CylinderGeometry(.75,.75,h,16),trim,x+sx*(w/2-.72),h/2+.9,z+d/2-.45);
+  }
+  addMesh(new THREE.BoxGeometry(w+.7,.32,d+.7),trim,x,h+.92,z);
  }
- // Side elevation windows make the block read as a complete building.
- for(let row=0;row<rows;row++)for(let col=0;col<Math.max(2,Math.floor(d/2.2));col++){
-  const wz=z-d/2+(col+.5)*d/Math.max(2,Math.floor(d/2.2));
-  box(.055,.9,.72,winMat,x+w/2+.035,1.5+row*1.55,wz);
+ // Window grids on front elevation for non-cylindrical buildings.
+ if(style!==3){
+  const maxFloors=style===1?Math.floor(floors*.72):floors;
+  for(let row=0;row<maxFloors;row++)for(let col=0;col<cols;col++){
+   const xx=x-w/2+(col+.5)*w/cols, yy=1.55+row*2.05;
+   if(yy>h+.1)continue;
+   addMesh(new THREE.BoxGeometry(.72,.98,.09),winMat,xx,yy,z+d/2+.07);
+   addMesh(new THREE.BoxGeometry(.84,.1,.16),trim,xx,yy-.54,z+d/2+.12);
+  }
+  // Side windows and vertical pilasters add depth to the street-facing elevations.
+  const sideCols=Math.max(2,Math.floor(d/2.4));
+  for(let row=0;row<maxFloors;row++)for(let col=0;col<sideCols;col++){
+   const zz=z-d/2+(col+.5)*d/sideCols;
+   addMesh(new THREE.BoxGeometry(.08,.92,.7),winMat,x+w/2+.06,1.58+row*2.05,zz);
+  }
+  for(let i=0;i<=cols;i++){
+   const xx=x-w/2+i*w/cols;
+   addMesh(new THREE.BoxGeometry(.09,h*.82,.12),trim,xx,h*.42+.95,z+d/2+.12);
+  }
  }
- // Classical entry bay on selected civic buildings.
- if(style===0||style===2){
-  box(w*.34,2.8,.18,trim,x,1.4,z+d/2+.13);
-  for(let q=-1;q<=1;q++)box(.22,2.65,.28,trim,x+q*w*.12,1.33,z+d/2+.3);
-  box(w*.42,.35,.5,trim,x,2.95,z+d/2+.25);
- }
+ // Recessed entrance, broad stairs and doorway canopy.
+ addMesh(new THREE.BoxGeometry(w*.2,2.35,.16),dark,x,2.05,z+d/2+.16);
+ addMesh(new THREE.BoxGeometry(w*.3,.24,.9),trim,x,3.35,z+d/2+.48);
+ for(let step=0;step<3;step++)addMesh(new THREE.BoxGeometry(w*.38,.18,.55),base,x,step*.18+.1,z+d/2+.75+step*.28);
 }
 function streetLamp(x,z){
  const pole=mat(0x202a30,.5),glow=new THREE.MeshStandardMaterial({color:0xd7bf88,emissive:0xb68a4d,emissiveIntensity:1.4});

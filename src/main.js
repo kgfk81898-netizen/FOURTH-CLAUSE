@@ -478,7 +478,7 @@ function enterHangar(){
  $('#objective').textContent='Inspect the diverted aircraft, recover the sealed continuity case and examine the flight-data console.';
  $('#count').textContent='0';$('#progress').style.width='0%';
  $('#intel').innerHTML='<div class="eyebrow">ICELAND FIELD INTELLIGENCE</div><p>KEFLAVIK ARRIVAL — 06:58 GMT</p><p>Air Force Two has been diverted. Identify what was brought into Hangar 885.</p>';
- $('#clock').textContent='03:46:00';notify('ACT II — KEFLAVIK HANGAR 885');
+ remaining=3*3600+46*60;$('#clock').textContent='03:46:00';notify('ACT II — KEFLAVIK HANGAR 885');
 }
 
 const $=s=>document.querySelector(s);
@@ -501,7 +501,9 @@ function updateInteractionHint(){
 }
 
 const SAVE_KEY='fourth-clause-mission-save-v1';
-let saveClock=0,hasSavedGame=false,extractionSceneActive=false;\nconst extractionBeats=[{speaker:'RADIO — UNKNOWN CALLSIGN',line:'Cole, this is Vance. We have your signal. Confirm the evidence is secured.'},{speaker:'COLE MERCER',line:'Three field traces and the 4.12(b) authorization. The routing was approved before the convoy was hit.'},{speaker:'RADIO — VANCE',line:'Do not transmit the file. Bring it in person. You have no idea who signed that authorization.'},{speaker:'COLE MERCER',line:'Then I will find out. Mercer out.'}];\nlet extractionBeat=0;
+let saveClock=0,hasSavedGame=false,extractionSceneActive=false;
+const extractionBeats=[{speaker:'RADIO — UNKNOWN CALLSIGN',line:'Cole, this is Vance. We have your signal. Confirm the evidence is secured.'},{speaker:'COLE MERCER',line:'Three field traces and the 4.12(b) authorization. The routing was approved before the convoy was hit.'},{speaker:'RADIO — VANCE',line:'Do not transmit the file. Bring it in person. You have no idea who signed that authorization.'},{speaker:'COLE MERCER',line:'Then I will find out. Mercer out.'}];
+let extractionBeat=0;
 function saveGame(){
  try{
   const state={version:1,remaining,player:[player.position.x,player.position.y,player.position.z],yaw,pitch,insideAnnex,annexReturn:[annexReturn.x,annexReturn.y,annexReturn.z],evidence:items.map(it=>it.found),annexDossierFound,annexCardFound,archiveCodeFound,archiveUnlocked,archiveFileFound,caseBoardReviewed,missionState};
@@ -551,7 +553,11 @@ function advanceExtractionScene(){
  $('#sceneProgress').textContent=String(extractionBeat+1).padStart(2,'0')+' / 04';
 }
 function finishMission(success){if(missionState!=='active')return;missionState=success?'complete':'failed';saveGame();started=false;$('#endTitle').textContent=success?'OPERATION COMPLETE':'WINDOW EXPIRED';$('#endCopy').textContent=success?'Cole reached the extraction point. The evidence is secured, but the authorization trail points deeper inside the continuity system.':'The statutory window expired before Cole could complete the operation.';$('#end').classList.add('visible');$('#nextChapterButton').style.display=success?'inline-flex':'none';}
-const restored=loadGame();$('#begin').textContent=restored?'RESUME OPERATION':'ENTER OPERATION';$('#begin').addEventListener('click',()=>{started=true;$('#start').style.display='none';if(innerWidth>800)renderer.domElement.requestPointerLock?.();notify(restored?'SAVE RESTORED':'OPERATION STARTED')});\n$('#sceneContinue').addEventListener('click',advanceExtractionScene);\n$('#nextChapterButton').addEventListener('click',()=>{$('#end').classList.remove('visible');$('#chapterBriefing').classList.add('visible')});\n$('#closeBriefing').addEventListener('click',()=>$('#chapterBriefing').classList.remove('visible'));\n$('#startHangar').addEventListener('click',enterHangar);
+const restored=loadGame();$('#begin').textContent=restored?'RESUME OPERATION':'ENTER OPERATION';$('#begin').addEventListener('click',()=>{started=true;$('#start').style.display='none';if(innerWidth>800)renderer.domElement.requestPointerLock?.();notify(restored?'SAVE RESTORED':'OPERATION STARTED')});
+$('#sceneContinue').addEventListener('click',advanceExtractionScene);
+$('#nextChapterButton').addEventListener('click',()=>{$('#end').classList.remove('visible');$('#chapterBriefing').classList.add('visible')});
+$('#closeBriefing').addEventListener('click',()=>$('#chapterBriefing').classList.remove('visible'));
+$('#startHangar').addEventListener('click',enterHangar);
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='KeyF')toggleVehicle();if(e.code==='KeyG')toggleAnnex()});
 document.addEventListener('keyup',e=>keys[e.code]=false);
 renderer.domElement.addEventListener('click',()=>{if(started&&innerWidth>800&&document.pointerLockElement!==canvas)canvas.requestPointerLock?.()});

@@ -41,6 +41,22 @@ jobs:
 
       - name: Validate JavaScript syntax
         run: node --input-type=module --check < src/main.js
+      - name: Check Android WebGL performance profile
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+          const source = readFileSync('src/main.js', 'utf8');
+          const checks = [
+            ["mobile antialias disabled", "antialias:!mobileDevice"],
+            ["mobile low-power GPU preference", "powerPreference:mobileDevice?'low-power':'high-performance'"],
+            ["mobile pixel ratio capped at 1.15", "mobileDevice?1.15:2"]
+          ];
+          for (const [label, token] of checks) {
+            if (!source.includes(token)) throw new Error("Missing Android performance setting: " + label);
+          }
+          console.log('Android WebGL performance profile verified.');
+          JS
+
       - name: Check street prop initialization order
         run: |
           node --input-type=module <<'JS'

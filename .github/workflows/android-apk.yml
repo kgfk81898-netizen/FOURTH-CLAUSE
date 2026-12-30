@@ -41,6 +41,18 @@ jobs:
 
       - name: Validate JavaScript syntax
         run: node --input-type=module --check < src/main.js
+      - name: Check street prop initialization order
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+          const source = readFileSync('src/main.js', 'utf8');
+          const declaration = source.indexOf('const urbanPropMaterials=');
+          const firstUse = source.indexOf('urbanPropMaterials.');
+          if (declaration < 0 || firstUse < 0 || declaration > firstUse) {
+            throw new Error('urbanPropMaterials must be declared before its first use');
+          }
+          console.log('Street prop materials are initialized before use.');
+          JS
 
       - name: Assemble the local game files
         run: |

@@ -2,7 +2,7 @@ import * as THREE from '../vendor/three.module.js';
 const canvas=document.querySelector('#world');
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x111c25);
-scene.fog=new THREE.FogExp2(0x17232b,.0032);
+scene.fog=new THREE.FogExp2(0x17232b,.0018);
 const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,900);
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
 const mobileDevice=matchMedia('(max-width: 900px)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
@@ -139,6 +139,48 @@ for(let z=-65;z<=65;z+=22){
  for(let x=-8;x<=8;x+=2.2){const stripe=new THREE.Mesh(new THREE.BoxGeometry(1.35,.035,5.5),mat(0xb9b9b2));stripe.position.set(x,.075,z);scene.add(stripe)}
  for(const side of [-1,1])streetLamp(side*12.8,z+5);
 }
+
+// ROCK CREEK PARKWAY — detailed playable street frontage around Cole's spawn.
+const spawnConcrete=mat(0x777a76,.96),spawnCurb=mat(0xa4a49b,.9),spawnBrick=mat(0x766b5d,.94);
+for(const side of [-1,1]){
+ // Continuous sidewalk apron and curb, visible immediately from the starting camera.
+ const sidewalk=new THREE.Mesh(new THREE.PlaneGeometry(7.2,112),spawnConcrete);
+ sidewalk.rotation.x=-Math.PI/2;sidewalk.position.set(side*13.2,.075,-5);sidewalk.receiveShadow=true;scene.add(sidewalk);
+ const curb=new THREE.Mesh(new THREE.BoxGeometry(.32,.24,112),spawnCurb);
+ curb.position.set(side*9.35,.13,-5);curb.receiveShadow=true;scene.add(curb);
+ // Close street-front buildings with readable windows, entrances and masonry bases.
+ facadeBuilding(side*22,-17,10,13,15,side===-1?0:2);
+ facadeBuilding(side*23,13,11,14,19,side===-1?1:3);
+ facadeBuilding(side*25,-47,13,15,22,side===-1?4:1);
+ // Sidewalk paving joints and tactile crossing pads.
+ for(let z=-56;z<=48;z+=7){
+  const joint=new THREE.Mesh(new THREE.BoxGeometry(7.05,.018,.045),spawnCurb);
+  joint.position.set(side*13.2,.09,z);scene.add(joint);
+ }
+ const tactile=new THREE.Mesh(new THREE.BoxGeometry(2.4,.035,1.2),mat(0xb9aa8c,.95));
+ tactile.position.set(side*12.8,.11,-4);scene.add(tactile);
+ // Benches, litter bins and planted street trees at pedestrian scale.
+ streetBenchDetailed(side*13.2,-28,side===1?Math.PI:0);
+ streetBinDetailed(side*15.8,-12);
+ planterDetailed(side*14.8,24,2.8,1.5);
+ for(const z of [-42,39]){
+  tree(side*16.1,z);
+  const guard=new THREE.Mesh(new THREE.CylinderGeometry(.72,.72,.12,16,1,true),urbanPropMaterials.metal);
+  guard.position.set(side*16.1,.12,z);scene.add(guard);
+ }
+ // Warm street-facing wall lamps and recessed entry lights.
+ for(const z of [-17,13]){
+  const glow=new THREE.PointLight(0xffd49a,1.05,11);glow.position.set(side*17.1,3.4,z+6);scene.add(glow);
+  const fixture=new THREE.Mesh(new THREE.BoxGeometry(.24,.42,.16),mat(0x343638,.48));
+  fixture.position.set(side*17.1,3.45,z+6);scene.add(fixture);
+ }
+}
+// A marked pedestrian crossing anchors the first playable block.
+for(let x=-8;x<=8;x+=2.1){
+ const stripe=new THREE.Mesh(new THREE.BoxGeometry(1.45,.045,4.4),mat(0xd0d0c5,.82));
+ stripe.position.set(x,.105,-4);scene.add(stripe);
+}
+
 for(let z=-62;z<=62;z+=16){streetLamp(-12.8,z);streetLamp(12.8,z)}
 // EXPANDED OPEN-WORLD DISTRICTS — Washington-inspired procedural grid.
 const CITY_LIMIT=220,BLOCK_SPACING=20;

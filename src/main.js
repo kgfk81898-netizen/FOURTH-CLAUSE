@@ -3,8 +3,8 @@ import * as THREE from 'three';
 const canvas=document.querySelector('#world');
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x111c25);
-scene.fog=new THREE.FogExp2(0x111c25,.018);
-const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);
+scene.fog=new THREE.FogExp2(0x111c25,.0065);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,900);
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.setSize(innerWidth,innerHeight);
@@ -14,7 +14,7 @@ scene.add(new THREE.HemisphereLight(0xa9c4d8,0x27301e,2));
 const moon=new THREE.DirectionalLight(0xe1e9f2,2.2);moon.position.set(-25,40,15);moon.castShadow=true;scene.add(moon);
 const mat=(color,roughness=.85)=>new THREE.MeshStandardMaterial({color,roughness});
 const asphalt=mat(0x202a30),concrete=mat(0x51595b),stone=mat(0x77756d),dark=mat(0x10171c),glass= new THREE.MeshStandardMaterial({color:0x263b48,metalness:.55,roughness:.25});
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),mat(0x18251f));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(520,520),mat(0x18251f));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 const road=new THREE.Mesh(new THREE.PlaneGeometry(18,150),asphalt);road.rotation.x=-Math.PI/2;road.position.y=.025;road.receiveShadow=true;scene.add(road);
 for(let z=-65;z<70;z+=9){const line=new THREE.Mesh(new THREE.BoxGeometry(.16,.035,4.5),mat(0xc3b98d));line.position.set(0,.06,z);scene.add(line)}
 function box(w,h,d,material,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
@@ -138,6 +138,41 @@ for(let z=-65;z<=65;z+=22){
  for(const side of [-1,1])streetLamp(side*12.8,z+5);
 }
 for(let z=-62;z<=62;z+=16){streetLamp(-12.8,z);streetLamp(12.8,z)}
+// EXPANDED OPEN-WORLD DISTRICTS — Washington-inspired procedural grid.
+const CITY_LIMIT=220,BLOCK_SPACING=42;
+function addCityRoad(x,z,w,d){
+ const roadMesh=new THREE.Mesh(new THREE.PlaneGeometry(w,d),asphalt);
+ roadMesh.rotation.x=-Math.PI/2;roadMesh.position.set(x,.04,z);roadMesh.receiveShadow=true;scene.add(roadMesh);
+}
+for(let q=-5;q<=5;q++){
+ const p=q*BLOCK_SPACING;
+ addCityRoad(p,0,13,470);addCityRoad(0,p,470,13);
+}
+for(let gx=-5;gx<=5;gx++)for(let gz=-5;gz<=5;gz++){
+ if(Math.abs(gx)<=1&&Math.abs(gz)<=1)continue;
+ const cx=gx*BLOCK_SPACING,cz=gz*BLOCK_SPACING;
+ if((gx*7+gz*11)%9===0){
+  const lawn=new THREE.Mesh(new THREE.PlaneGeometry(25,25),mat(0x263b2e));
+  lawn.rotation.x=-Math.PI/2;lawn.position.set(cx,.06,cz);scene.add(lawn);
+  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)tree(cx+a*7,cz+b*7);
+  continue;
+ }
+ const count=2+Math.abs((gx*3+gz*5)%3);
+ for(let n=0;n<count;n++){
+  const ox=((n%2)-.5)*13+(n===2?3:0),oz=(Math.floor(n/2)-.5)*14;
+  const bw=8+Math.abs(gx+n*3)%5,bd=9+Math.abs(gz+n*7)%5;
+  const height=10+Math.abs((gx*13+gz*17+n*11)%38);
+  facadeBuilding(cx+ox,cz+oz,bw,bd,height,Math.abs(gx*5+gz*3+n)%5);
+ }
+ if((gx+gz)%3===0){
+  const alley=new THREE.Mesh(new THREE.PlaneGeometry(5,18),asphalt);
+  alley.rotation.x=-Math.PI/2;alley.position.set(cx+14,.065,cz);scene.add(alley);
+ }
+}
+for(let q=-5;q<=5;q++)for(let k=-5;k<=5;k++){
+ if((q+k)%2===0)streetLamp(q*BLOCK_SPACING+8,k*BLOCK_SPACING+8);
+}
+
 // A distant neoclassical civic landmark gives the skyline a recognizable D.C. character.
 const civic=new THREE.Group();scene.add(civic);civic.position.set(0,0,-78);
 const podium=new THREE.Mesh(new THREE.BoxGeometry(25,4,18),mat(0xaaa395));podium.position.y=2;civic.add(podium);
@@ -239,6 +274,6 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest('#game'))e.preve
 document.querySelector('.pad').addEventListener('contextmenu',e=>e.preventDefault());
 document.querySelector('.pad').addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 $('#touchInteract').addEventListener('pointerdown',e=>{e.preventDefault();interact()});
-function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.05);last=now;if(started&&missionState==='active'){remaining=Math.max(0,remaining-dt);if(remaining<=0){finishMission(false)}let s=Math.floor(remaining);$('#clock').textContent=[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(v=>String(v).padStart(2,'0')).join(':');let f=(keys.KeyW||keys.ArrowUp||move.forward?1:0)-(keys.KeyS||keys.ArrowDown||move.back?1:0),r=(keys.KeyD||keys.ArrowRight||move.right?1:0)-(keys.KeyA||keys.ArrowLeft||move.left?1:0);let dir=new THREE.Vector3(r,0,-f);if(dir.lengthSq()>0){dir.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);player.position.addScaledVector(dir,dt*6);player.rotation.y=Math.atan2(-dir.x,-dir.z)}player.position.x=THREE.MathUtils.clamp(player.position.x,-66,66);player.position.z=THREE.MathUtils.clamp(player.position.z,-68,68);items.forEach(it=>{if(!it.found){it.group.rotation.y+=dt*.8;it.core.position.y=.9+Math.sin(now*.002)*.12}});if(extraction.visible){extraction.rotation.y+=dt*.35;if(player.position.distanceTo(extraction.position)<2.8){finishMission(true)}}}let target=new THREE.Vector3(player.position.x,1.5,player.position.z);let offset=new THREE.Vector3(0,3.1,7.2).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.lerp(target.clone().add(offset),.12);camera.lookAt(target.clone().add(new THREE.Vector3(0,.25,0)));renderer.render(scene,camera)}
+function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.05);last=now;if(started&&missionState==='active'){remaining=Math.max(0,remaining-dt);if(remaining<=0){finishMission(false)}let s=Math.floor(remaining);$('#clock').textContent=[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(v=>String(v).padStart(2,'0')).join(':');let f=(keys.KeyW||keys.ArrowUp||move.forward?1:0)-(keys.KeyS||keys.ArrowDown||move.back?1:0),r=(keys.KeyD||keys.ArrowRight||move.right?1:0)-(keys.KeyA||keys.ArrowLeft||move.left?1:0);let dir=new THREE.Vector3(r,0,-f);if(dir.lengthSq()>0){dir.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);player.position.addScaledVector(dir,dt*6);player.rotation.y=Math.atan2(-dir.x,-dir.z)}player.position.x=THREE.MathUtils.clamp(player.position.x,-CITY_LIMIT,CITY_LIMIT);player.position.z=THREE.MathUtils.clamp(player.position.z,-CITY_LIMIT,CITY_LIMIT);items.forEach(it=>{if(!it.found){it.group.rotation.y+=dt*.8;it.core.position.y=.9+Math.sin(now*.002)*.12}});if(extraction.visible){extraction.rotation.y+=dt*.35;if(player.position.distanceTo(extraction.position)<2.8){finishMission(true)}}}let target=new THREE.Vector3(player.position.x,1.5,player.position.z);let offset=new THREE.Vector3(0,3.1,7.2).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.lerp(target.clone().add(offset),.12);camera.lookAt(target.clone().add(new THREE.Vector3(0,.25,0)));renderer.render(scene,camera)}
 requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});

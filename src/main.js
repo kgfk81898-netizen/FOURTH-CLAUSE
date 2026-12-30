@@ -213,14 +213,38 @@ function namedAvenue(name,x1,z1,x2,z2,width=10){
   const edge=new THREE.Mesh(new THREE.BoxGeometry(len,.035,.16),edgeMat);
   edge.position.set((x1+x2)/2,.09,(z1+z2)/2);edge.rotation.y=angle;scene.add(edge);
  }
- const mid=new THREE.Vector3((x1+x2)/2,2.3,(z1+z2)/2);
- const board=new THREE.Mesh(new THREE.BoxGeometry(8,.12,.12),mat(0x243b35));board.position.copy(mid);board.rotation.y=angle;scene.add(board);
- const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const ctx=canvas.getContext('2d');ctx.fillStyle='#173c31';ctx.fillRect(0,0,512,128);ctx.strokeStyle='#d9d3bb';ctx.lineWidth=8;ctx.strokeRect(4,4,504,120);ctx.fillStyle='#f5f1df';ctx.font='bold 46px Arial';ctx.textAlign='center';ctx.fillText(name,256,82);
- const sign=new THREE.Mesh(new THREE.PlaneGeometry(7.8,1.9),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(canvas),transparent:true,side:THREE.DoubleSide}));sign.position.copy(mid).add(new THREE.Vector3(0,1.1,0));sign.rotation.y=angle;scene.add(sign);
+ const mid=new THREE.Vector3((x1+x2)/2,4.45,(z1+z2)/2);
+ const signGroup=new THREE.Group();signGroup.position.set(mid.x,0,mid.z);signGroup.rotation.y=angle;scene.add(signGroup);
+ const postMat=mat(0x343b3b,.52),frameMat=mat(0x263b35,.5),boltMat=mat(0xc7b98f,.42);
+ // Twin galvanized posts, cross-brace and a framed reflective road panel.
+ for(const px of [-2.65,2.65]){
+  const post=new THREE.Mesh(new THREE.CylinderGeometry(.075,.095,5.4,10),postMat);post.position.set(px,2.7,0);signGroup.add(post);
+  const foot=new THREE.Mesh(new THREE.CylinderGeometry(.16,.19,.22,10),frameMat);foot.position.set(px,.12,0);signGroup.add(foot);
+  const bolt=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),boltMat);bolt.position.set(px,4.55,.12);signGroup.add(bolt);
+ }
+ const board=new THREE.Mesh(new THREE.BoxGeometry(5.5,1.18,.16),frameMat);board.position.set(0,4.45,0);signGroup.add(board);
+ const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=220;const ctx=canvas.getContext('2d');
+ ctx.fillStyle='#174333';ctx.fillRect(0,0,1024,220);ctx.strokeStyle='#e5dfc8';ctx.lineWidth=13;ctx.strokeRect(8,8,1008,204);
+ ctx.fillStyle='#f7f2df';ctx.font='bold 74px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+ const label=name.length>22?name.replace(' AVENUE',' AVE.'):name;ctx.fillText(label,512,112,950);
+ const faceMat=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(canvas),side:THREE.DoubleSide});
+ const sign=new THREE.Mesh(new THREE.PlaneGeometry(5.28,1.08),faceMat);sign.position.set(0,4.45,.091);signGroup.add(sign);
+ const lowerBrace=new THREE.Mesh(new THREE.BoxGeometry(4.8,.09,.1),postMat);lowerBrace.position.set(0,3.78,0);signGroup.add(lowerBrace);
 }
 function gridStreetName(name,x,z,rotation=0){
- const canvas=document.createElement('canvas');canvas.width=384;canvas.height=96;const ctx=canvas.getContext('2d');ctx.fillStyle='#174c3a';ctx.fillRect(0,0,384,96);ctx.strokeStyle='#eee7d1';ctx.lineWidth=6;ctx.strokeRect(3,3,378,90);ctx.fillStyle='#fff';ctx.font='bold 36px Arial';ctx.textAlign='center';ctx.fillText(name,192,62);
- const sign=new THREE.Mesh(new THREE.PlaneGeometry(6,1.5),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(canvas),side:THREE.DoubleSide}));sign.position.set(x,3,z);sign.rotation.y=rotation;scene.add(sign);
+ const group=new THREE.Group();group.position.set(x,0,z);group.rotation.y=rotation;scene.add(group);
+ const postMat=mat(0x333a3b,.5),frameMat=mat(0x243b35,.55),boltMat=mat(0xc8b98c,.4);
+ for(const px of [-1.75,1.75]){
+  const post=new THREE.Mesh(new THREE.CylinderGeometry(.055,.075,3.8,8),postMat);post.position.set(px,1.9,0);group.add(post);
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(.13,.15,.16,8),frameMat);base.position.set(px,.08,0);group.add(base);
+ }
+ const panel=new THREE.Mesh(new THREE.BoxGeometry(3.75,.82,.13),frameMat);panel.position.y=3.12;group.add(panel);
+ const canvas=document.createElement('canvas');canvas.width=768;canvas.height=168;const ctx=canvas.getContext('2d');
+ ctx.fillStyle='#174c3a';ctx.fillRect(0,0,768,168);ctx.strokeStyle='#eee7d1';ctx.lineWidth=10;ctx.strokeRect(5,5,758,158);
+ ctx.fillStyle='#fff';ctx.font='bold 65px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(name,384,86,710);
+ const face=new THREE.Mesh(new THREE.PlaneGeometry(3.58,.72),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(canvas),side:THREE.DoubleSide}));
+ face.position.set(0,3.12,.071);group.add(face);
+ for(const px of [-1.55,1.55]){const bolt=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),boltMat);bolt.position.set(px,3.12,.15);group.add(bolt)}
 }
 // STREET-LEVEL ENVIRONMENT PASS: planted verges, street furniture and pedestrian details.
 const urbanPropMaterials={metal:mat(0x30383a,.55),stone:mat(0x77766e,.92),wood:mat(0x594735,.88),green:mat(0x294735,.95),bin:mat(0x344b4b,.72)};
@@ -267,6 +291,16 @@ for(let px=-190;px<=190;px+=18){
 function addCityRoad(x,z,w,d){
  const roadMesh=new THREE.Mesh(new THREE.PlaneGeometry(w,d),asphalt);
  roadMesh.rotation.x=-Math.PI/2;roadMesh.position.set(x,.04,z);roadMesh.receiveShadow=true;scene.add(roadMesh);
+ const curbMat=mat(0x858780,.94),paint=mat(0xb9b8ad,.78);
+ // Raised curb stones and broken center markings make each block legible at street level.
+ for(const side of [-1,1]){
+  const curb=new THREE.Mesh(new THREE.BoxGeometry(.22,.22,d),curbMat);
+  curb.position.set(x+side*(w/2+.12),.11,z);curb.receiveShadow=true;scene.add(curb);
+ }
+ for(let mark=-d/2+7;mark<d/2-3;mark+=15){
+  const dash=new THREE.Mesh(new THREE.BoxGeometry(.12,.025,5.2),paint);
+  dash.position.set(x,.065,z+mark);scene.add(dash);
+ }
 }
 for(let q=-10;q<=10;q++){
  const p=q*BLOCK_SPACING;

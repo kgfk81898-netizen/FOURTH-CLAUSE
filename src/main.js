@@ -279,6 +279,39 @@ function toggleVehicle(){
 }
 
 
+
+// First enterable location: a small federal records annex interior.
+const annexDoor=new THREE.Vector3(-25,0,-41.8);
+const annexInterior=new THREE.Group();annexInterior.visible=false;scene.add(annexInterior);
+const roomWall=mat(0x59636a),roomFloor=mat(0x343b3d),roomTrim=mat(0x9b927f),roomGlass=mat(0x1b2d38,.35);
+function roomBox(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;annexInterior.add(o);return o}
+roomBox(18,.35,16,roomFloor,0,-.18,0);
+roomBox(18,5,.35,roomWall,0,2.5,-8);
+roomBox(18,5,.35,roomWall,0,2.5,8);
+roomBox(.35,5,16,roomWall,-9,2.5,0);
+roomBox(.35,5,16,roomWall,9,2.5,0);
+roomBox(18,.3,16,roomTrim,0,5,0);
+for(let i=0;i<4;i++){
+ const desk=roomBox(3,.25,1.3,roomTrim,-5+i*3.3,1.15,-3);
+ roomBox(2.7,1.5,1.1,mat(0x252d34),-5+i*3.3,2,-6.4);
+}
+for(let i=0;i<3;i++){
+ const cabinet=roomBox(2.2,2.8,.8,mat(0x303b42),-6+i*6,1.4,6.8);
+ for(let j=0;j<3;j++)roomBox(1.9,.08,.9,roomTrim,-6+i*6,.7+j*.8,6.25);
+}
+const annexLight=new THREE.PointLight(0xe2d4b4,38,28,2);annexLight.position.set(0,4.3,0);annexInterior.add(annexLight);
+const annexMarker=new THREE.Mesh(new THREE.TorusGeometry(1.3,.07,8,32),new THREE.MeshBasicMaterial({color:0x70c7a0}));
+annexMarker.rotation.x=Math.PI/2;annexMarker.position.set(-25,.12,-41.8);scene.add(annexMarker);
+let insideAnnex=false,annexReturn=new THREE.Vector3();
+function toggleAnnex(){
+ if(!started||driving)return;
+ if(insideAnnex){
+  insideAnnex=false;annexInterior.visible=false;player.position.copy(annexReturn);player.visible=true;notify('EXITED RECORDS ANNEX');return;
+ }
+ if(player.position.distanceTo(annexDoor)>4.5){notify('NO BUILDING ENTRANCE IN REACH');return}
+ annexReturn.copy(player.position);insideAnnex=true;player.position.set(0,0,0);annexInterior.visible=true;player.visible=true;notify('FEDERAL RECORDS ANNEX — INTERIOR');
+}
+
 // AMBIENT CITY LIFE — lightweight traffic and pedestrians on district streets.
 const traffic=[];
 function trafficVehicle(x,z,color,speed,direction=1){
@@ -361,7 +394,7 @@ function notify(t){$('#toast').textContent=t;$('#toast').classList.add('show');c
 function interact(){if(!started)return;let nearest=null,dist=2.7;for(const it of items){if(it.found)continue;let d=player.position.distanceTo(it.group.position);if(d<dist){nearest=it;dist=d}}if(!nearest){notify('NO EVIDENCE IN REACH');return}nearest.found=true;nearest.group.visible=false;let n=items.filter(x=>x.found).length;$('#count').textContent=n;$('#progress').style.width=(n/3*100)+'%';let p=document.createElement('p');p.textContent='✓ '+nearest.data.name+' — '+nearest.data.detail;$('#intel').append(p);notify('EVIDENCE SECURED: '+nearest.data.name);if(n===3){$('#objective').textContent='Evidence secured. Reach the marked extraction point beside the convoy vehicle.';extraction.visible=true;notify('NEW OBJECTIVE — REACH EXTRACTION')}}
 function finishMission(success){if(missionState!=='active')return;missionState=success?'complete':'failed';started=false;$('#endTitle').textContent=success?'OPERATION COMPLETE':'WINDOW EXPIRED';$('#endCopy').textContent=success?'Cole secured the evidence and reached the extraction point. The Meridian trail is now in intelligence custody.':'The statutory window expired before Cole could complete the operation.';$('#end').classList.add('visible');}
 $('#begin').addEventListener('click',()=>{started=true;$('#start').style.display='none';if(innerWidth>800)renderer.domElement.requestPointerLock?.()});
-document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='KeyF')toggleVehicle()});
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='KeyF')toggleVehicle();if(e.code==='KeyG')toggleAnnex()});
 document.addEventListener('keyup',e=>keys[e.code]=false);
 renderer.domElement.addEventListener('click',()=>{if(started&&innerWidth>800&&document.pointerLockElement!==canvas)canvas.requestPointerLock?.()});
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas){yaw-=e.movementX*.002;pitch=Math.max(-.65,Math.min(.35,pitch-e.movementY*.0015))}});
@@ -396,12 +429,13 @@ document.querySelector('.pad').addEventListener('contextmenu',e=>e.preventDefaul
 document.querySelector('.pad').addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 $('#touchInteract').addEventListener('pointerdown',e=>{e.preventDefault();interact()});
 $('#vehicleButton').addEventListener('pointerdown',e=>{e.preventDefault();toggleVehicle()});
+$('#buildingButton').addEventListener('pointerdown',e=>{e.preventDefault();toggleAnnex()});
 function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.05);last=now;if(started&&missionState==='active'){remaining=Math.max(0,remaining-dt);if(remaining<=0){finishMission(false)}let s=Math.floor(remaining);$('#clock').textContent=[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(v=>String(v).padStart(2,'0')).join(':');let f=(keys.KeyW||keys.ArrowUp||move.forward?1:0)-(keys.KeyS||keys.ArrowDown||move.back?1:0),r=(keys.KeyD||keys.ArrowRight||move.right?1:0)-(keys.KeyA||keys.ArrowLeft||move.left?1:0);const beforeX=player.position.x,beforeZ=player.position.z;let dir=new THREE.Vector3(r,0,-f);if(driving&&activeCar){const throttle=f;const steer=r;carSpeed=THREE.MathUtils.clamp(carSpeed+throttle*dt*12,-9,18);carSpeed*=Math.pow(.94,dt*60);carYaw-=steer*dt*1.6*(Math.abs(carSpeed)/18);activeCar.rotation.y=carYaw;activeCar.position.x+=Math.sin(carYaw)*carSpeed*dt;activeCar.position.z-=Math.cos(carYaw)*carSpeed*dt;player.position.copy(activeCar.position)}else if(dir.lengthSq()>0){dir.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);player.position.addScaledVector(dir,dt*6);player.rotation.y=Math.atan2(-dir.x,-dir.z)}const nextX=THREE.MathUtils.clamp(player.position.x,-CITY_LIMIT,CITY_LIMIT),nextZ=THREE.MathUtils.clamp(player.position.z,-CITY_LIMIT,CITY_LIMIT);
- const blocked=cityObstacles.some(o=>nextX>.0+o.minX&&nextX<o.maxX&&nextZ>o.minZ&&nextZ<o.maxZ);
+ const blocked=!insideAnnex&&cityObstacles.some(o=>nextX>.0+o.minX&&nextX<o.maxX&&nextZ>o.minZ&&nextZ<o.maxZ);
  if(!blocked){player.position.x=nextX;player.position.z=nextZ;if(driving&&activeCar)activeCar.position.set(nextX,0,nextZ)}else{player.position.x=beforeX;player.position.z=beforeZ;if(driving&&activeCar){activeCar.position.set(beforeX,0,beforeZ);carSpeed=0}}
  updateTrafficSignals(now);
  traffic.forEach(v=>{v.group.position.z+=dt*v.speed*v.direction;if(v.group.position.z>235)v.group.position.z=-235;if(v.group.position.z< -235)v.group.position.z=235;});
  pedestrians.forEach(p=>{p.group.position.z=p.originZ+Math.sin(now*.00035+p.phase)*3.5;p.group.position.x=p.originX+Math.sin(now*.00022+p.phase)*.8;});
- items.forEach(it=>{if(!it.found){it.group.rotation.y+=dt*.8;it.core.position.y=.9+Math.sin(now*.002)*.12}});if(extraction.visible){extraction.rotation.y+=dt*.35;if(player.position.distanceTo(extraction.position)<2.8){finishMission(true)}}}let target=new THREE.Vector3(player.position.x,driving?2.2:1.5,player.position.z);let offset=new THREE.Vector3(0,driving?5.2:3.1,driving?10:7.2).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.lerp(target.clone().add(offset),.12);camera.lookAt(target.clone().add(new THREE.Vector3(0,.25,0)));renderer.render(scene,camera)}
+ items.forEach(it=>{if(!it.found){it.group.rotation.y+=dt*.8;it.core.position.y=.9+Math.sin(now*.002)*.12}});if(extraction.visible){extraction.rotation.y+=dt*.35;if(player.position.distanceTo(extraction.position)<2.8){finishMission(true)}}}let target=new THREE.Vector3(player.position.x,insideAnnex?1.5:driving?2.2:1.5,player.position.z);let offset=new THREE.Vector3(0,insideAnnex?3.1:driving?5.2:3.1,insideAnnex?7.2:driving?10:7.2).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.lerp(target.clone().add(offset),.12);camera.lookAt(target.clone().add(new THREE.Vector3(0,.25,0)));renderer.render(scene,camera)}
 requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});

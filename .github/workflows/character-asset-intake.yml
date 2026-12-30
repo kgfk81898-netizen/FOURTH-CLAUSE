@@ -17,9 +17,12 @@ jobs:
         with:
           python-version: "3.12"
       - name: Validate character asset files
+        env:
+          ASSET_PATHS: ${{ inputs.asset_paths }}
         shell: bash
         run: |
-          python tools/validate_character_asset.py ${{ inputs.asset_paths }} --report character-asset-intake.json
+          read -r -a paths <<< "$ASSET_PATHS"
+          python tools/validate_character_asset.py "${paths[@]}" --report character-asset-intake.json
       - name: Upload intake report
         if: always()
         uses: actions/upload-artifact@v4

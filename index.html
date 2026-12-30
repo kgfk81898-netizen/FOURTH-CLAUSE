@@ -50,17 +50,17 @@
       var lines=[];
       function show(title,detail){
         if(!box||!output)return;
-        var row=title+(detail?'\\n'+detail:'');
+        var row=title+(detail?'\n'+detail:'');
         lines.push(row);
         output.style.whiteSpace='pre-wrap';
-        output.textContent=lines.slice(-8).join('\\n\\n');
+        output.textContent=lines.slice(-8).join('\n\n');
         box.style.display='block';
       }
       window.addEventListener('error',function(e){
         var detail=(e.message||'Unknown error')+
-          (e.filename?'\\nFile: '+e.filename:'')+
-          (Number.isFinite(e.lineno)?'\\nLine: '+e.lineno:'')+
-          (Number.isFinite(e.colno)?'\\nColumn: '+e.colno:'');
+          (e.filename?'\nFile: '+e.filename:'')+
+          (Number.isFinite(e.lineno)?'\nLine: '+e.lineno:'')+
+          (Number.isFinite(e.colno)?'\nColumn: '+e.colno:'');
         show('JavaScript / resource error',detail);
       },true);
       window.addEventListener('unhandledrejection',function(e){
@@ -71,7 +71,7 @@
       var moduleScript=document.querySelector('script[type="module"][src]');
       if(moduleScript){
         moduleScript.addEventListener('error',function(){
-          show('Game module failed to load','URL: '+moduleScript.src+'\\nCheck that src/main.js and vendor/three.module.js are published and accessible.');
+          show('Game module failed to load','URL: '+moduleScript.src+'\nCheck that src/main.js and vendor/three.module.js are published and accessible.');
         });
       }
       setTimeout(function(){
@@ -81,6 +81,6 @@
       },24000);
     })();
   </script>
-  <script type="module" src="./src/main.js?v=local-three-20261229-3"></script>
+  <script type="module" src="./src/main.js?v=diagnostic-20261230-1"></script>
 </body>
 </html>

@@ -120,6 +120,59 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon assembleDebug
 
+      - name: Run automated Android gameplay smoke test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            APK="android/app/build/outputs/apk/debug/app-debug.apk"
+            mkdir -p test-results/screenshots
+            adb install -r "$APK"
+            adb shell am force-stop com.fourthclause.game || true
+            adb shell monkey -p com.fourthclause.game 1
+            sleep 35
+            adb exec-out screencap -p > test-results/screenshots/01-launch.png
+            SIZE="$(adb shell wm size | tail -n 1 | tr -d '\r' | awk -F': ' '{print $2}')"
+            WIDTH="${SIZE%x*}"
+            HEIGHT="${SIZE#*x}"
+            if [ -z "$WIDTH" ] || [ -z "$HEIGHT" ]; then
+              echo "Could not determine emulator display size: $SIZE"
+              exit 1
+            fi
+            # Start-screen button is centered. The game is locked to landscape.
+            adb shell input tap "$((WIDTH / 2))" "$((HEIGHT / 2))"
+            sleep 8
+            adb exec-out screencap -p > test-results/screenshots/02-after-start.png
+            # Exercise the left movement stick, then the unified action button.
+            adb shell input swipe "$((WIDTH / 10))" "$((HEIGHT * 4 / 5))" "$((WIDTH * 18 / 100))" "$((HEIGHT * 4 / 5))" 1200
+            sleep 3
+            adb shell input tap "$((WIDTH * 9 / 10))" "$((HEIGHT * 4 / 5))"
+            sleep 5
+            adb exec-out screencap -p > test-results/screenshots/03-after-controls.png
+            adb logcat -d -t 12000 > test-results/logcat.txt
+            if grep -E "FATAL EXCEPTION|Fatal signal [0-9]+|Process: com\\.fourthclause\\.game" test-results/logcat.txt; then
+              echo "Android crash signature detected; see test-results/logcat.txt"
+              exit 1
+            fi
+            test -s test-results/screenshots/01-launch.png
+            test -s test-results/screenshots/02-after-start.png
+            test -s test-results/screenshots/03-after-controls.png
+            echo "Android smoke test completed. Screenshots and logcat are ready."
+      - name: Upload emulator test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fourth-clause-emulator-test-evidence
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 30
+
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:

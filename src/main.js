@@ -4,7 +4,7 @@ const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x03080f);
 scene.fog=new THREE.FogExp2(0x08121b,.012);
 const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,420);
-const mobileDevice=matchMedia('(max-width: 900px)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);\ncamera.far=mobileDevice?240:420;camera.updateProjectionMatrix();
+const mobileDevice=matchMedia('(max-width: 900px)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);\ncamera.far=mobileDevice?190:300;camera.updateProjectionMatrix();
 const renderer=new THREE.WebGLRenderer({canvas,antialias:!mobileDevice,powerPreference:mobileDevice?'low-power':'high-performance',stencil:false,depth:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?1.15:2));
 renderer.setSize(innerWidth,innerHeight);
@@ -517,17 +517,17 @@ function planterLegacy(x,z,w=2.2,d=1.15){
 }
 function bollardLegacy(x,z){const b=new THREE.Mesh(new THREE.CylinderGeometry(.11,.14,.78,10),urbanPropMaterials.metal);b.position.set(x,.39,z);scene.add(b);const cap=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),mat(0x9b9b8a));cap.position.set(x,.79,z);scene.add(cap)}
 for(let side of [-1,1]){
- for(let z=-190;z<=190;z+=38){
+ for(let z=-100;z<=100;z+=40){
   const x=side*(10.2+(Math.floor((z+190)/38)%2)*.65);
   planterDetailed(x,z,2.5,1.25);
   streetBinDetailed(x+side*1.8,z+4);
   if(Math.abs(z)%76===0)streetBenchDetailed(x+side*1.9,z+9,side===1?Math.PI:0);
  }
- for(let z=-180;z<=180;z+=12){bollardDetailed(side*9.2,z)}
+ for(let z=-100;z<=100;z+=16){bollardDetailed(side*9.2,z)}
 }
 // Park edges receive layered shrubs and low planting rather than bare green planes.
-for(let px=-190;px<=190;px+=18){
- for(const pz of [-178,-158,158,178]){
+for(let px=-90;px<=90;px+=24){
+ for(const pz of [-92,-72,72,92]){
   const shrub=new THREE.Mesh(new THREE.IcosahedronGeometry(.85,1),urbanPropMaterials.green);
   shrub.position.set(px,.65,pz);shrub.scale.set(1,.72,1.2);scene.add(shrub);
  }
@@ -547,11 +547,11 @@ function addCityRoad(x,z,w,d){
   dash.position.set(x,.065,z+mark);scene.add(dash);
  }
 }
-for(let q=-6;q<=6;q++){
+for(let q=-4;q<=4;q++){
  const p=q*BLOCK_SPACING;
  addCityRoad(p,0,7.5,450);addCityRoad(0,p,450,7.5);
 }
-for(let gx=-6;gx<=6;gx++)for(let gz=-6;gz<=6;gz++){
+for(let gx=-4;gx<=4;gx++)for(let gz=-4;gz<=4;gz++){
  if(Math.abs(gx)<=1&&Math.abs(gz)<=1)continue;
  const cx=gx*BLOCK_SPACING,cz=gz*BLOCK_SPACING;
  if((gx*7+gz*11)%9===0){
@@ -572,7 +572,7 @@ for(let gx=-6;gx<=6;gx++)for(let gz=-6;gz<=6;gz++){
   alley.rotation.x=-Math.PI/2;alley.position.set(cx+14,.065,cz);scene.add(alley);
  }
 }
-for(let q=-6;q<=6;q++)for(let k=-10;k<=10;k++){
+for(let q=-4;q<=4;q++)for(let k=-10;k<=10;k++){
  if((q+k)%2===0)streetLamp(q*BLOCK_SPACING+8,k*BLOCK_SPACING+8);
 }
 
@@ -715,10 +715,10 @@ function addStreetFurniture(){
   grassPatch(x,z,10,8);planterDetailed(x+4,z+3,.8);
  }
  // Waterfront promenade: repeated lamps, benches and a stone edge.
- for(let z=-135;z<=180;z+=35){streetBenchDetailed(-190,z,Math.PI/2);streetLamp(-184,z);streetBinDetailed(-187,z+7)}
+ for(let z=-90;z<=100;z+=38){streetBenchDetailed(-190,z,Math.PI/2);streetLamp(-184,z);streetBinDetailed(-187,z+7)}
  curbRun(-193,25,320,'z');
  // Park paths and low planting around Rock Creek.
- for(let z=-130;z<=-8;z+=30){
+ for(let z=-90;z<=-8;z+=40){
   const path=new THREE.Mesh(new THREE.PlaneGeometry(5,18),mat(0x77796f,.96));
   path.rotation.x=-Math.PI/2;path.position.set(-176,.12,z);scene.add(path);
   for(const side of [-1,1])planterDetailed(-176+side*5,z,0.7);
@@ -743,7 +743,7 @@ function trafficSignal(x,z,rotation=0){
  }
  g.position.set(x,0,z);g.rotation.y=rotation;scene.add(g);trafficSignals.push({lamps,phase:trafficSignals.length*2.7});
 }
-for(let q=-6;q<=6;q+=2)for(let k=-6;k<=6;k+=2){
+for(let q=-4;q<=4;q+=2)for(let k=-4;k<=4;k+=2){
  const x=q*BLOCK_SPACING,z=k*BLOCK_SPACING;
  if(Math.abs(x)<55&&Math.abs(z)<55)continue;
  trafficSignal(x+7,z+7,(q+k)%2?Math.PI/2:0);
@@ -873,9 +873,9 @@ function trafficVehicle(x,z,color,speed,direction=1){
  addVehicleWheels(g);addVehicleLamps(g);
  g.position.set(x,0,z);scene.add(g);addVehicleCollision(g);traffic.push({group:g,speed,direction});
 }
-for(let lane=-2;lane<=2;lane++){
+for(let lane=-1;lane<=1;lane++){
  const x=lane*BLOCK_SPACING+((lane%2===0)?-3:3);
- for(let n=0;n<3;n++)trafficVehicle(x,-190+n*145,(n+lane)%2===0?0x171f28:0x48535a,7+(n%2)*2,(lane%2===0)?1:-1);
+ for(let n=0;n<2;n++)trafficVehicle(x,-190+n*145,(n+lane)%2===0?0x171f28:0x48535a,7+(n%2)*2,(lane%2===0)?1:-1);
 }
 const pedestrians=[];
 function pedestrian(x,z,phase,color){

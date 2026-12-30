@@ -859,7 +859,7 @@ function enterHangar(){
  $('#objective').textContent='Inspect the diverted aircraft, recover the sealed continuity case and examine the flight-data console.';
  $('#count').textContent='0';$('#progress').style.width='0%';
  $('#intel').innerHTML='<div class="eyebrow">ICELAND FIELD INTELLIGENCE</div><p>KEFLAVIK ARRIVAL — 06:58 GMT</p><p>Air Force Two has been diverted. Identify what was brought into Hangar 885.</p>';
- remaining=3*3600+46*60;$('#clock').textContent='03:46:00';notify('ACT II — KEFLAVIK HANGAR 885');
+ remaining=3*3600+46*60;$('#clock').textContent='03:46:00';saveGame();notify('ACT II — KEFLAVIK HANGAR 885');
 }
 
 const $=s=>document.querySelector(s);
@@ -887,18 +887,21 @@ const extractionBeats=[{speaker:'RADIO — UNKNOWN CALLSIGN',line:'Cole, this is
 let extractionBeat=0;
 function saveGame(){
  try{
-  const state={version:1,remaining,player:[player.position.x,player.position.y,player.position.z],yaw,pitch,insideAnnex,annexReturn:[annexReturn.x,annexReturn.y,annexReturn.z],evidence:items.map(it=>it.found),annexDossierFound,annexCardFound,archiveCodeFound,archiveUnlocked,archiveFileFound,caseBoardReviewed,missionState};
+  const state={version:2,remaining,player:[player.position.x,player.position.y,player.position.z],yaw,pitch,insideAnnex,annexReturn:[annexReturn.x,annexReturn.y,annexReturn.z],evidence:items.map(it=>it.found),annexDossierFound,annexCardFound,archiveCodeFound,archiveUnlocked,archiveFileFound,caseBoardReviewed,inHangar,hangarCaseFound,hangarFlightLogFound,missionState};
   localStorage.setItem(SAVE_KEY,JSON.stringify(state));hasSavedGame=true;
  }catch(err){console.warn('Save unavailable',err)}
 }
 function loadGame(){
  try{
   const raw=localStorage.getItem(SAVE_KEY);if(!raw)return false;
-  const state=JSON.parse(raw);if(!state||state.version!==1||!Array.isArray(state.evidence))return false;
+  const state=JSON.parse(raw);if(!state||![1,2].includes(state.version)||!Array.isArray(state.evidence))return false;
   remaining=Number.isFinite(state.remaining)?Math.max(0,state.remaining):14400;
   if(Array.isArray(state.player)&&state.player.length===3)player.position.set(...state.player);
   yaw=Number.isFinite(state.yaw)?state.yaw:0;pitch=Number.isFinite(state.pitch)?state.pitch:-.12;
   insideAnnex=!!state.insideAnnex;annexInterior.visible=insideAnnex;
+  inHangar=state.version>=2&&!!state.inHangar;hangarSet.visible=true;
+  hangarCaseFound=state.version>=2&&!!state.hangarCaseFound;hangarFlightLogFound=state.version>=2&&!!state.hangarFlightLogFound;
+  courierCase.visible=!hangarCaseFound;flightScreen.material=new THREE.MeshStandardMaterial({color:hangarFlightLogFound?0x1b765b:0x17333b,emissive:hangarFlightLogFound?0x28bd83:0x1b6973,emissiveIntensity:.65});
   if(Array.isArray(state.annexReturn)&&state.annexReturn.length===3)annexReturn.set(...state.annexReturn);
   state.evidence.forEach((found,i)=>{if(items[i]){items[i].found=!!found;items[i].group.visible=!found}});
   annexDossierFound=!!state.annexDossierFound;annexCardFound=!!state.annexCardFound;archiveCodeFound=!!state.archiveCodeFound;archiveUnlocked=!!state.archiveUnlocked;archiveFileFound=!!state.archiveFileFound;caseBoardReviewed=!!state.caseBoardReviewed;
@@ -908,7 +911,8 @@ function loadGame(){
   monitorScreen.material=new THREE.MeshStandardMaterial({color:archiveCodeFound?0x174b3b:0x17333b,emissive:archiveCodeFound?0x2cba77:0x1b6973,emissiveIntensity:.65});
   const count=items.filter(it=>it.found).length;$('#count').textContent=count;$('#progress').style.width=(count/3*100)+'%';syncEvidenceHud();
   extraction.visible=count===3&&archiveFileFound&&caseBoardReviewed;$('#objective').textContent=archiveFileFound?'The archive file is secured. Return to the convoy extraction point.':archiveUnlocked?'Archive unlocked. Retrieve the sealed 4.12(b) file.':archiveCodeFound?'Access sequence recovered. Enter 0412 at the archive keypad.':annexCardFound?'Access card recovered. Decrypt the terminal and unlock the archive.':count===3?'Evidence secured. Continue the records annex investigation.':'Search the incident perimeter. Secure all three evidence items.';
-  missionState=state.missionState==='complete'||state.missionState==='failed'?'active':'active';
+  missionState='active';
+  if(inHangar){insideAnnex=false;annexInterior.visible=false;extraction.visible=false;$('#objective').textContent=hangarFlightLogFound?'Flight record recovered. The Iceland diversion was pre-authorized. Chapter 2 investigation complete.':hangarCaseFound?'Case secured. Examine the aircraft flight-data console for the diversion record.':'Inspect the diverted aircraft, recover the sealed continuity case and examine the flight-data console.';$('#intel').innerHTML='<div class="eyebrow">ICELAND FIELD INTELLIGENCE</div><p>KEFLAVIK ARRIVAL — 06:58 GMT</p><p>Air Force Two has been diverted. Identify what was brought into Hangar 885.</p>';if(hangarCaseFound)$('#intel').innerHTML+='<p>✓ SEALED CONTINUITY CASE — Courier seal is intact.</p>';if(hangarFlightLogFound)$('#intel').innerHTML+='<p>✓ FLIGHT-DATA EXTRACT — The diversion was entered before arrival.</p>';}
   player.visible=!driving;hasSavedGame=true;return true;
  }catch(err){console.warn('Save could not be loaded',err);return false}
 }
@@ -957,6 +961,26 @@ document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')int
 document.addEventListener('keyup',e=>keys[e.code]=false);
 renderer.domElement.addEventListener('click',()=>{if(started&&!mobileDevice&&document.pointerLockElement!==canvas){try{const lock=canvas.requestPointerLock?.();if(lock&&typeof lock.catch==='function')lock.catch(e=>console.info('Pointer Lock unavailable; mouse look disabled.',e))}catch(e){console.info('Pointer Lock unavailable; mouse look disabled.',e)}}});
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas){yaw-=e.movementX*.002;pitch=Math.max(-.65,Math.min(.35,pitch-e.movementY*.0015))}});
+
+let cameraTouch=null;
+canvas.style.touchAction='none';
+canvas.addEventListener('pointerdown',e=>{
+ if(!mobileDevice||!started||e.pointerType!=='touch')return;
+ cameraTouch={id:e.pointerId,x:e.clientX,y:e.clientY};
+ try{canvas.setPointerCapture(e.pointerId)}catch(_){}
+});
+canvas.addEventListener('pointermove',e=>{
+ if(!cameraTouch||cameraTouch.id!==e.pointerId)return;
+ const dx=e.clientX-cameraTouch.x,dy=e.clientY-cameraTouch.y;
+ cameraTouch.x=e.clientX;cameraTouch.y=e.clientY;
+ yaw-=dx*.006;
+ pitch=Math.max(-.65,Math.min(.35,pitch+dy*.004));
+});
+function releaseCameraTouch(e){if(cameraTouch&&(!e||cameraTouch.id===e.pointerId))cameraTouch=null}
+canvas.addEventListener('pointerup',releaseCameraTouch);
+canvas.addEventListener('pointercancel',releaseCameraTouch);
+window.addEventListener('blur',()=>releaseCameraTouch());
+
 // Mobile controls: capture each pointer so a held direction cannot be lost
 // when the finger drifts outside the button or the browser attempts a gesture.
 const activePointers=new Map();
@@ -995,7 +1019,7 @@ function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/
  updateTrafficSignals(now);
  traffic.forEach(v=>{v.group.position.z+=dt*v.speed*v.direction;if(v.group.position.z>235)v.group.position.z=-235;if(v.group.position.z< -235)v.group.position.z=235;});
  pedestrians.forEach(p=>{p.group.position.z=p.originZ+Math.sin(now*.00035+p.phase)*3.5;p.group.position.x=p.originX+Math.sin(now*.00022+p.phase)*.8;});
- items.forEach(it=>{if(!it.found){it.group.rotation.y+=dt*.8;it.core.position.y=.9+Math.sin(now*.002)*.12}});if(extraction.visible){extraction.rotation.y+=dt*.35;if(player.position.distanceTo(extraction.position)<2.8){beginExtractionScene()}}}let target=new THREE.Vector3(player.position.x,insideAnnex?1.5:inHangar?2:driving?2.2:1.5,player.position.z);let offset=new THREE.Vector3(0,insideAnnex?3.8:inHangar?6.2:driving?6.2:4.4,insideAnnex?7.2:inHangar?12:driving?12:8.6).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.lerp(target.clone().add(offset),.18);const lookAhead=target.clone().add(new THREE.Vector3(0,insideAnnex?.1:inHangar?.2:.1,insideAnnex?-1.5:inHangar?-3.5:-8).applyAxisAngle(new THREE.Vector3(0,1,0),yaw));camera.lookAt(lookAhead);updateInteractionHint();renderer.render(scene,camera)}
+ items.forEach(it=>{if(!it.found){it.group.rotation.y+=dt*.8;it.core.position.y=.9+Math.sin(now*.002)*.12}});if(extraction.visible){extraction.rotation.y+=dt*.35;if(player.position.distanceTo(extraction.position)<2.8){beginExtractionScene()}}}let target=new THREE.Vector3(player.position.x,insideAnnex?1.5:inHangar?2:driving?2.2:1.5,player.position.z);let offset=new THREE.Vector3(0,0,insideAnnex?7.2:inHangar?12:driving?12:8.6).applyAxisAngle(new THREE.Vector3(0,1,0),yaw).applyAxisAngle(new THREE.Vector3(1,0,0),pitch);offset.y+=insideAnnex?3.8:inHangar?6.2:driving?6.2:4.4;camera.position.lerp(target.clone().add(offset),.18);const lookAhead=target.clone().add(new THREE.Vector3(0,0,insideAnnex?-1.5:inHangar?-3.5:-8).applyAxisAngle(new THREE.Vector3(0,1,0),yaw).applyAxisAngle(new THREE.Vector3(1,0,0),pitch));camera.lookAt(lookAhead);updateInteractionHint();renderer.render(scene,camera)}
 
 /* OFFICIAL DC GIS IMPORT — real road centerlines and 2023 roof footprints.
    Coordinates are transformed into the game's local Washington projection. */

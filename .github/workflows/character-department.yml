@@ -1,0 +1,31 @@
+name: FOURTH CLAUSE character department
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Character production task (Part One only)"
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  character-department:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run Character Director and specialist employees in parallel
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: gpt-4.1-mini
+          TEAM_TASK: ${{ inputs.task }}
+        run: python tools/production_team.py
+      - name: Upload character department deliverables
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fourth-clause-character-production-pack
+          path: production/character/character-production-pack.md
+          if-no-files-found: warn

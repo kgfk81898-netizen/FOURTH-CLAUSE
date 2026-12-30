@@ -222,6 +222,43 @@ function gridStreetName(name,x,z,rotation=0){
  const canvas=document.createElement('canvas');canvas.width=384;canvas.height=96;const ctx=canvas.getContext('2d');ctx.fillStyle='#174c3a';ctx.fillRect(0,0,384,96);ctx.strokeStyle='#eee7d1';ctx.lineWidth=6;ctx.strokeRect(3,3,378,90);ctx.fillStyle='#fff';ctx.font='bold 36px Arial';ctx.textAlign='center';ctx.fillText(name,192,62);
  const sign=new THREE.Mesh(new THREE.PlaneGeometry(6,1.5),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(canvas),side:THREE.DoubleSide}));sign.position.set(x,3,z);sign.rotation.y=rotation;scene.add(sign);
 }
+// STREET-LEVEL ENVIRONMENT PASS: planted verges, street furniture and pedestrian details.
+const urbanPropMaterials={metal:mat(0x30383a,.55),stone:mat(0x77766e,.92),wood:mat(0x594735,.88),green:mat(0x294735,.95),bin:mat(0x344b4b,.72)};
+function streetBench(x,z,rot=0){
+ const g=new THREE.Group();
+ const seat=new THREE.Mesh(new THREE.BoxGeometry(1.65,.12,.48),urbanPropMaterials.wood);seat.position.y=.58;g.add(seat);
+ const back=new THREE.Mesh(new THREE.BoxGeometry(1.65,.48,.1),urbanPropMaterials.wood);back.position.set(0,.91,-.19);g.add(back);
+ for(const xx of [-.62,.62]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.1,.55,.38),urbanPropMaterials.metal);leg.position.set(xx,.28,0);g.add(leg)}
+ g.position.set(x,0,z);g.rotation.y=rot;scene.add(g);
+}
+function streetBin(x,z){
+ const body=new THREE.Mesh(new THREE.CylinderGeometry(.32,.28,.85,12),urbanPropMaterials.bin);body.position.set(x,.43,z);scene.add(body);
+ const lid=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.1,12),urbanPropMaterials.metal);lid.position.set(x,.9,z);scene.add(lid);
+}
+function planter(x,z,w=2.2,d=1.15){
+ const g=new THREE.Group(),box=new THREE.Mesh(new THREE.BoxGeometry(w,.48,d),urbanPropMaterials.stone);box.position.y=.24;g.add(box);
+ const soil=new THREE.Mesh(new THREE.BoxGeometry(w-.16,.08,d-.16),mat(0x332b21));soil.position.y=.5;g.add(soil);
+ for(let i=0;i<3;i++){const shrub=new THREE.Mesh(new THREE.IcosahedronGeometry(.38,1),urbanPropMaterials.green);shrub.position.set(-w*.28+i*w*.28,.82,(i%2-.5)*.18);shrub.scale.set(1,.8,1);g.add(shrub)}
+ g.position.set(x,0,z);scene.add(g);
+}
+function bollard(x,z){const b=new THREE.Mesh(new THREE.CylinderGeometry(.11,.14,.78,10),urbanPropMaterials.metal);b.position.set(x,.39,z);scene.add(b);const cap=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),mat(0x9b9b8a));cap.position.set(x,.79,z);scene.add(cap)}
+for(let side of [-1,1]){
+ for(let z=-190;z<=190;z+=38){
+  const x=side*(10.2+(Math.floor((z+190)/38)%2)*.65);
+  planter(x,z,2.5,1.25);
+  streetBin(x+side*1.8,z+4);
+  if(Math.abs(z)%76===0)streetBench(x+side*1.9,z+9,side===1?Math.PI:0);
+ }
+ for(let z=-180;z<=180;z+=12){bollard(side*9.2,z)}
+}
+// Park edges receive layered shrubs and low planting rather than bare green planes.
+for(let px=-190;px<=190;px+=18){
+ for(const pz of [-178,-158,158,178]){
+  const shrub=new THREE.Mesh(new THREE.IcosahedronGeometry(.85,1),urbanPropMaterials.green);
+  shrub.position.set(px,.65,pz);shrub.scale.set(1,.72,1.2);scene.add(shrub);
+ }
+}
+
 function addCityRoad(x,z,w,d){
  const roadMesh=new THREE.Mesh(new THREE.PlaneGeometry(w,d),asphalt);
  roadMesh.rotation.x=-Math.PI/2;roadMesh.position.set(x,.04,z);roadMesh.receiveShadow=true;scene.add(roadMesh);
@@ -330,7 +367,18 @@ const dome=new THREE.Mesh(new THREE.SphereGeometry(8,20,12,0,Math.PI*2,0,Math.PI
 for(let i=0;i<16;i++){const a=i*Math.PI/8;const col=new THREE.Mesh(new THREE.CylinderGeometry(.24,.3,6,8),mat(0xd0c8b8));col.position.set(Math.cos(a)*8.1,7,Math.sin(a)*8.1);civic.add(col)}
 const spire=new THREE.Mesh(new THREE.CylinderGeometry(.18,.32,3,8),mat(0xaaa395));spire.position.y=18.5;civic.add(spire);
 
-function tree(x,z){let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.25,2.6,7),mat(0x49382a));trunk.position.set(x,1.3,z);scene.add(trunk);let crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.6,1),mat(0x263c32));crown.position.set(x,3.5,z);crown.scale.set(1,1.25,1);crown.castShadow=true;scene.add(crown)}
+function tree(x,z){
+ const group=new THREE.Group();group.position.set(x,0,z);
+ const bark=mat(0x49382a,.96),leafMats=[mat(0x203b30,.94),mat(0x2c4a38,.94),mat(0x38553d,.96)];
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.14,.29,2.8,9),bark);trunk.position.y=1.4;trunk.castShadow=true;group.add(trunk);
+ for(let branch=0;branch<4;branch++){
+  const limb=new THREE.Mesh(new THREE.CylinderGeometry(.045,.085,1.15,6),bark);
+  const a=branch*Math.PI/2;limb.position.set(Math.cos(a)*.35,2.35,Math.sin(a)*.35);limb.rotation.z=Math.cos(a)*-.55;limb.rotation.x=Math.sin(a)*.55;group.add(limb);
+ }
+ const crowns=[[0,3.45,0,1.25],[.72,3.25,.18,.86],[-.65,3.35,-.12,.9],[.1,4.15,-.18,.82],[.12,2.95,.62,.72]];
+ crowns.forEach((v,i)=>{const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(v[3],2),leafMats[i%3]);crown.position.set(v[0],v[1],v[2]);crown.scale.set(1,1.12,.96);crown.castShadow=true;crown.receiveShadow=true;group.add(crown)});
+ scene.add(group);
+}
 for(let z=-65;z<70;z+=8){tree(-14-Math.sin(z)*2,z);tree(14+Math.cos(z)*2,z)}
 // Parked convoy vehicles: environmental landmarks, not combat targets.
 

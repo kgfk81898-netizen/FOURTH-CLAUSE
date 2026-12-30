@@ -6,9 +6,10 @@ scene.background=new THREE.Color(0x111c25);
 scene.fog=new THREE.FogExp2(0x111c25,.0065);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,900);
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const mobileDevice=matchMedia('(max-width: 900px)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?1.5:2));
 renderer.setSize(innerWidth,innerHeight);
-renderer.shadowMap.enabled=true;
+renderer.shadowMap.enabled=!mobileDevice;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 scene.add(new THREE.HemisphereLight(0xa9c4d8,0x27301e,2));
 const moon=new THREE.DirectionalLight(0xe1e9f2,2.2);moon.position.set(-25,40,15);moon.castShadow=true;scene.add(moon);
@@ -925,4 +926,4 @@ loadOfficialDcGIS();
 
 requestAnimationFrame(animate);
 window.__FOURTH_CLAUSE_READY__=true;
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?1.5:2))});

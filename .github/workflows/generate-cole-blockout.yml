@@ -1,6 +1,11 @@
 name: FOURTH CLAUSE — Generate Cole Mercer blockout
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - "tools/blender/create_cole_blockout.py"
+      - "tools/validate_character_asset.py"
+      - ".github/workflows/generate-cole-blockout.yml"
 permissions:
   contents: read
 jobs:

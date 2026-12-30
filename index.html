@@ -34,11 +34,10 @@
       <div class="intel-bottom"><span>COMMS LINK</span><strong>VANCE / SECURE</strong></div>
     </section>
     <div class="hint" id="hint">W A S D / ARROWS — MOVE &nbsp; • &nbsp; MOUSE — LOOK &nbsp; • &nbsp; E — INTERACT &nbsp; • &nbsp; F — VEHICLE &nbsp; • &nbsp; G — BUILDING</div>
-    <div class="crosshair">+</div>
     <div id="interactionPrompt" aria-live="polite"></div>
     <div class="mobile" id="mobile">
-      <div class="pad"><button data-move="forward">▲</button><div><button data-move="left">◀</button><button data-move="back">▼</button><button data-move="right">▶</button></div></div>
-      <div class="actionButtons"><button class="interact" id="touchInteract">INTERACT</button><button class="vehicleButton" id="vehicleButton">ENTER / EXIT VEHICLE</button><button class="vehicleButton" id="buildingButton">ENTER / EXIT BUILDING</button></div>
+      <div class="joystick" id="joystick" aria-label="360 degree movement joystick"><div class="joystick-ring"><div class="joystick-knob" id="joystickKnob"></div></div></div>
+      <div class="actionButtons"><button class="interact" id="touchInteract">ENTER / INTERACT</button></div>
     </div>
     <div class="toast" id="toast"></div>
     <section class="chapterBriefing" id="chapterBriefing"><div class="chapter-card"><div class="eyebrow">FOURTH CLAUSE / ACT II — THE FUNNEL</div><h2>THE ICELAND DIVERSION</h2><p class="chapter-location">KEFLAVÍK INTERNATIONAL AIRPORT — HANGAR 885</p><p>Fourteen minutes into the severance window, Air Force Two is diverted from its route and lands in Iceland. A sealed continuity case and an unexplained avionics fault place the Vice President inside a second layer of the crisis.</p><p class="chapter-lead">PARALLEL INTELLIGENCE LEAD: MERIDIAN SOVEREIGN RISK ADVISORY — PARADEPLATZ, ZURICH.</p><p>Dr. Helena Vogt is monitoring the same four-hour clock from Meridian’s boardroom. The Washington incident is not isolated.</p><button id="startHangar">BEGIN ICELAND OPERATION</button><button id="closeBriefing">CLOSE BRIEFING</button></div></section>
@@ -92,6 +91,6 @@
       },24000);
     })();
   </script>
-  <script type="module" src="./src/main.js?v=street-canyon-20261230-9"></script>
+  <script type="module" src="./src/main.js?v=street-canyon-20261230-10"></script>
 </body>
 </html>

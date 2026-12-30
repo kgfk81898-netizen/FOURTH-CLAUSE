@@ -46,3 +46,16 @@ The repository includes a manual, review-first Codex workflow:
 - Review the PR and CI results before merging. The workflow never merges automatically.
 
 Requires the repository Actions secret OPENAI_API_KEY. Codex API usage is billed separately from ChatGPT subscriptions. This workflow is manual by design: it does not let an AI agent make unattended production changes.
+
+## Agent coordination and acceptance rules
+
+The repository-root `AGENTS.md` is the shared contract for every coding agent. It defines specialist roles (coordinator, gameplay, visual, Android QA, performance, independent reviewer), required evidence, and a review-before-merge boundary. Read it before using Copilot or Codex. The Codex workflow accepts one focused task per run and produces a reviewable pull request; it is not an unattended release bot.
+
+Recommended sequence:
+1. Coordinator writes a measurable task and acceptance criteria.
+2. Gameplay or performance specialist makes a narrow implementation.
+3. Android QA runs the emulator workflow and captures evidence.
+4. Visual reviewer and independent code reviewer inspect screenshots and diff.
+5. Human reviews and merges only when all relevant checks pass.
+
+Do not run multiple agents editing the same branch concurrently. Parallel agents should work on separate branches or return review-only findings to avoid conflicting edits.

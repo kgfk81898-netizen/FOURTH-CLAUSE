@@ -21,7 +21,7 @@ def inspect(path: Path) -> dict:
         result["errors"].append("File is suspiciously small or empty.")
     if size > MAX_BYTES:
         result["errors"].append("File exceeds the 512 MiB intake limit.")
-    data = path.read_bytes()[: min(size, 2 * 1024 * 1024)]
+    with path.open("rb") as stream:\n        data = stream.read(min(size, 2 * 1024 * 1024))
     ext = path.suffix.lower()
     if ext == ".glb":
         if len(data) < 20:

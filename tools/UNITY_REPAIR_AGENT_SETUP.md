@@ -34,3 +34,20 @@ Optional:
 - This is currently one narrow repair agent, not a coordinated multi-agent development team. It does not create 3D art, animate characters, operate the Unity Editor, or play-test the game.
 - No PR is created when there is no failed Unity CI run or when the model cannot provide a safe patch.
 - The agent does not merge PRs.
+
+
+## Specialist team workflow
+
+A separate manual workflow is now available: **Actions → FOURTH CLAUSE specialist team → Run workflow**.
+
+Enter one concrete task in the required Task field. The workflow asks five role-based agents to review the task in parallel:
+
+- Technical Lead
+- Gameplay Engineer
+- Environment & Art Pipeline
+- QA Engineer
+- Narrative & Mission Designer
+
+It uploads a `fourth-clause-team-review` artifact containing their separate recommendations and acceptance criteria. It is advisory only: it does not modify project files, create 3D assets, or merge code. The Director must choose one bounded implementation task after reviewing the report.
+
+This workflow uses the same `OPENAI_API_KEY` secret listed above. If the secret is missing, the specialist run stops and no team report is produced.

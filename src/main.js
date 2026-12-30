@@ -443,6 +443,23 @@ const extractRing=new THREE.Mesh(new THREE.TorusGeometry(1.35,.055,10,48),new TH
 const extractBeam=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,3.4,8),new THREE.MeshBasicMaterial({color:0x65c9a7,transparent:true,opacity:.35}));extractBeam.position.y=1.7;extraction.add(extractBeam);extraction.position.set(-2,0,-8);extraction.visible=false;scene.add(extraction);
 const $=s=>document.querySelector(s);
 function notify(t){$('#toast').textContent=t;$('#toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),2200)}
+function updateInteractionHint(){
+ const hint=$('#interactionPrompt');if(!hint)return;let label='';
+ if(insideAnnex){const p=player.position;
+  if(!annexCardFound&&p.distanceTo(new THREE.Vector3(-5.2,0,1.8))<3.2)label='E — TAKE ACCESS CARD';
+  else if(!annexDossierFound&&p.distanceTo(new THREE.Vector3(0,0,-1.8))<3.4)label='E — EXAMINE DOSSIER';
+  else if(!caseBoardReviewed&&p.distanceTo(new THREE.Vector3(-4.4,0,-7.0))<3.8)label='E — REVIEW CASE BOARD';
+  else if(!archiveCodeFound&&p.distanceTo(new THREE.Vector3(5.7,0,-7.1))<3.1)label='E — ACCESS TERMINAL';
+  else if(!archiveUnlocked&&p.distanceTo(new THREE.Vector3(5.7,0,-5.7))<3.6)label='E — USE ARCHIVE KEYPAD';
+  else if(archiveUnlocked&&!archiveFileFound&&p.distanceTo(new THREE.Vector3(5.7,0,-5.7))<3.6)label='E — TAKE ARCHIVE FILE';
+  else if(p.length()<3.4)label='G — EXIT RECORDS ANNEX';
+ }else if(!driving){let best=3.0;for(const it of items){if(it.found)continue;const d=player.position.distanceTo(it.group.position);if(d<best){best=d;label='E — SECURE '+it.data.name}}
+  const dd=player.position.distanceTo(annexDoor);if(dd<5.5&&dd<best)label='G — ENTER FEDERAL RECORDS';
+  if(extraction.visible&&player.position.distanceTo(extraction.position)<4)label='EXTRACTION POINT';
+ }
+ hint.textContent=label;hint.classList.toggle('visible',!!label);
+}
+
 const SAVE_KEY='fourth-clause-mission-save-v1';
 let saveClock=0,hasSavedGame=false;
 function saveGame(){
@@ -518,6 +535,6 @@ function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/
  updateTrafficSignals(now);
  traffic.forEach(v=>{v.group.position.z+=dt*v.speed*v.direction;if(v.group.position.z>235)v.group.position.z=-235;if(v.group.position.z< -235)v.group.position.z=235;});
  pedestrians.forEach(p=>{p.group.position.z=p.originZ+Math.sin(now*.00035+p.phase)*3.5;p.group.position.x=p.originX+Math.sin(now*.00022+p.phase)*.8;});
- items.forEach(it=>{if(!it.found){it.group.rotation.y+=dt*.8;it.core.position.y=.9+Math.sin(now*.002)*.12}});if(extraction.visible){extraction.rotation.y+=dt*.35;if(player.position.distanceTo(extraction.position)<2.8){finishMission(true)}}}let target=new THREE.Vector3(player.position.x,insideAnnex?1.5:driving?2.2:1.5,player.position.z);let offset=new THREE.Vector3(0,insideAnnex?3.1:driving?5.2:3.1,insideAnnex?7.2:driving?10:7.2).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.lerp(target.clone().add(offset),.12);camera.lookAt(target.clone().add(new THREE.Vector3(0,.25,0)));renderer.render(scene,camera)}
+ items.forEach(it=>{if(!it.found){it.group.rotation.y+=dt*.8;it.core.position.y=.9+Math.sin(now*.002)*.12}});if(extraction.visible){extraction.rotation.y+=dt*.35;if(player.position.distanceTo(extraction.position)<2.8){finishMission(true)}}}let target=new THREE.Vector3(player.position.x,insideAnnex?1.5:driving?2.2:1.5,player.position.z);let offset=new THREE.Vector3(0,insideAnnex?3.1:driving?5.2:3.1,insideAnnex?7.2:driving?10:7.2).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.lerp(target.clone().add(offset),.12);camera.lookAt(target.clone().add(new THREE.Vector3(0,.25,0)));updateInteractionHint();renderer.render(scene,camera)}
 requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});

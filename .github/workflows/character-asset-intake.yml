@@ -1,0 +1,29 @@
+name: FOURTH CLAUSE character asset intake
+on:
+  workflow_dispatch:
+    inputs:
+      asset_paths:
+        description: "Space-separated repository paths to incoming .fbx, .glb or .obj files"
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  validate-assets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate character asset files
+        shell: bash
+        run: |
+          python tools/validate_character_asset.py ${{ inputs.asset_paths }} --report character-asset-intake.json
+      - name: Upload intake report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fourth-clause-character-asset-intake
+          path: character-asset-intake.json
+          if-no-files-found: warn

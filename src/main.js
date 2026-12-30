@@ -281,13 +281,13 @@ function toggleVehicle(){
 
 
 // First enterable location: a small federal records annex interior.
-const annexDoor=new THREE.Vector3(-25,0,-41.8);
+const annexDoor=new THREE.Vector3(-25,0,-41.8);\n// Exterior shell and clearly marked entrance to the records annex.\nconst annexExterior=new THREE.Group();scene.add(annexExterior);\nconst extStone=mat(0x77756d),extTrim=mat(0xb5aa98),extGlass=mat(0x263c48,.3);\nfunction annexPart(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;annexExterior.add(o)}\nannexPart(18,7,16,extStone,-25,3.5,-41.8);\nannexPart(19,.5,17,extTrim,-25,7.1,-41.8);\nannexPart(5,4,.4,extGlass,-25,2,-33.65);\nannexPart(6,.35,.8,extTrim,-25,4.25,-33.2);\nfor(let x=-31;x<=-19;x+=3)annexPart(.18,4,.3,extTrim,x,2,-33.35);\nannexPart(4,3,.5,mat(0x18242b),-25,1.5,-33.25);\nconst annexSign=addMesh(new THREE.BoxGeometry(6,.65,.16),mat(0x18252c),-25,5.35,-33.1);\nconst annexSignText=document.createElement('canvas');annexSignText.width=512;annexSignText.height=96;const signCtx=annexSignText.getContext('2d');signCtx.fillStyle='#18252c';signCtx.fillRect(0,0,512,96);signCtx.fillStyle='#d8c49d';signCtx.font='bold 34px Arial';signCtx.textAlign='center';signCtx.fillText('FEDERAL RECORDS',256,61);const signTex=new THREE.CanvasTexture(annexSignText);annexSign.material=new THREE.MeshBasicMaterial({map:signTex});annexSign.position.z=-33.0;
 const annexInterior=new THREE.Group();annexInterior.visible=false;scene.add(annexInterior);
 const roomWall=mat(0x59636a),roomFloor=mat(0x343b3d),roomTrim=mat(0x9b927f),roomGlass=mat(0x1b2d38,.35);
 function roomBox(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;annexInterior.add(o);return o}
 roomBox(18,.35,16,roomFloor,0,-.18,0);
 roomBox(18,5,.35,roomWall,0,2.5,-8);
-roomBox(18,5,.35,roomWall,0,2.5,8);
+roomBox(7.2,5,.35,roomWall,-5.4,2.5,8);\nroomBox(7.2,5,.35,roomWall,5.4,2.5,8);\nroomBox(3.6,.9,.35,roomWall,0,4.55,8);
 roomBox(.35,5,16,roomWall,-9,2.5,0);
 roomBox(.35,5,16,roomWall,9,2.5,0);
 roomBox(18,.3,16,roomTrim,0,5,0);
@@ -302,13 +302,13 @@ for(let i=0;i<3;i++){
 const annexLight=new THREE.PointLight(0xe2d4b4,38,28,2);annexLight.position.set(0,4.3,0);annexInterior.add(annexLight);
 const annexMarker=new THREE.Mesh(new THREE.TorusGeometry(1.3,.07,8,32),new THREE.MeshBasicMaterial({color:0x70c7a0}));
 annexMarker.rotation.x=Math.PI/2;annexMarker.position.set(-25,.12,-41.8);scene.add(annexMarker);
-let insideAnnex=false,annexReturn=new THREE.Vector3();
+let insideAnnex=false,annexReturn=new THREE.Vector3(),annexDossierFound=false;\nconst dossierDesk=roomBox(3.4,.25,1.8,roomTrim,0,1.15,-1.8);\nroomBox(2.6,.12,1.5,mat(0x1c252a),0,1.34,-1.8);\nconst dossier=new THREE.Mesh(new THREE.BoxGeometry(.75,.09,.95),new THREE.MeshStandardMaterial({color:0xd4c39d,emissive:0x59492b,emissiveIntensity:.25}));dossier.position.set(0,1.48,-1.8);annexInterior.add(dossier);\nconst dossierGlow=new THREE.PointLight(0xd8b36d,5,5);dossierGlow.position.set(0,2.1,-1.8);annexInterior.add(dossierGlow);
 function toggleAnnex(){
  if(!started||driving)return;
  if(insideAnnex){
   insideAnnex=false;annexInterior.visible=false;player.position.copy(annexReturn);player.visible=true;notify('EXITED RECORDS ANNEX');return;
  }
- if(player.position.distanceTo(annexDoor)>4.5){notify('NO BUILDING ENTRANCE IN REACH');return}
+ if(player.position.distanceTo(annexDoor)>5.5){notify('NO BUILDING ENTRANCE IN REACH');return}
  annexReturn.copy(player.position);insideAnnex=true;player.position.set(0,0,0);annexInterior.visible=true;player.visible=true;notify('FEDERAL RECORDS ANNEX — INTERIOR');
 }
 
@@ -391,7 +391,7 @@ const extractRing=new THREE.Mesh(new THREE.TorusGeometry(1.35,.055,10,48),new TH
 const extractBeam=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,3.4,8),new THREE.MeshBasicMaterial({color:0x65c9a7,transparent:true,opacity:.35}));extractBeam.position.y=1.7;extraction.add(extractBeam);extraction.position.set(-2,0,-8);extraction.visible=false;scene.add(extraction);
 const $=s=>document.querySelector(s);
 function notify(t){$('#toast').textContent=t;$('#toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),2200)}
-function interact(){if(!started)return;let nearest=null,dist=2.7;for(const it of items){if(it.found)continue;let d=player.position.distanceTo(it.group.position);if(d<dist){nearest=it;dist=d}}if(!nearest){notify('NO EVIDENCE IN REACH');return}nearest.found=true;nearest.group.visible=false;let n=items.filter(x=>x.found).length;$('#count').textContent=n;$('#progress').style.width=(n/3*100)+'%';let p=document.createElement('p');p.textContent='✓ '+nearest.data.name+' — '+nearest.data.detail;$('#intel').append(p);notify('EVIDENCE SECURED: '+nearest.data.name);if(n===3){$('#objective').textContent='Evidence secured. Reach the marked extraction point beside the convoy vehicle.';extraction.visible=true;notify('NEW OBJECTIVE — REACH EXTRACTION')}}
+function interact(){if(!started)return;if(insideAnnex){if(!annexDossierFound&&player.position.distanceTo(new THREE.Vector3(0,0,-1.8))<3.2){annexDossierFound=true;dossier.visible=false;$('#intel').innerHTML+='<p>✓ ANNEX DOSSIER — Section 4.12(b) continuity routing references a sealed authorization chain.</p>';notify('CLASSIFIED DOSSIER RECOVERED');}else notify(annexDossierFound?'DOSSIER ALREADY SECURED':'MOVE CLOSER TO THE RECORDS DESK');return}let nearest=null,dist=2.7;for(const it of items){if(it.found)continue;let d=player.position.distanceTo(it.group.position);if(d<dist){nearest=it;dist=d}}if(!nearest){notify('NO EVIDENCE IN REACH');return}nearest.found=true;nearest.group.visible=false;let n=items.filter(x=>x.found).length;$('#count').textContent=n;$('#progress').style.width=(n/3*100)+'%';let p=document.createElement('p');p.textContent='✓ '+nearest.data.name+' — '+nearest.data.detail;$('#intel').append(p);notify('EVIDENCE SECURED: '+nearest.data.name);if(n===3){$('#objective').textContent='Evidence secured. Reach the marked extraction point beside the convoy vehicle.';extraction.visible=true;notify('NEW OBJECTIVE — REACH EXTRACTION')}}
 function finishMission(success){if(missionState!=='active')return;missionState=success?'complete':'failed';started=false;$('#endTitle').textContent=success?'OPERATION COMPLETE':'WINDOW EXPIRED';$('#endCopy').textContent=success?'Cole secured the evidence and reached the extraction point. The Meridian trail is now in intelligence custody.':'The statutory window expired before Cole could complete the operation.';$('#end').classList.add('visible');}
 $('#begin').addEventListener('click',()=>{started=true;$('#start').style.display='none';if(innerWidth>800)renderer.domElement.requestPointerLock?.()});
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='KeyF')toggleVehicle();if(e.code==='KeyG')toggleAnnex()});

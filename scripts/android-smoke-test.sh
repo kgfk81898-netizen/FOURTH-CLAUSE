@@ -52,6 +52,10 @@ fi
 adb shell input tap "$((WIDTH * 39 / 100))" "$((HEIGHT * 65 / 100))"
 sleep 12
 adb exec-out screencap -p > "$SCREENSHOTS/02-after-start.png"
+if cmp -s "$SCREENSHOTS/01-launch.png" "$SCREENSHOTS/02-after-start.png"; then
+  echo "::error::Start-button tap did not leave the title screen."
+  exit 1
+fi
 adb shell dumpsys meminfo com.fourthclause.game > "$RESULTS/android-memory.txt"
 adb shell dumpsys activity processes com.fourthclause.game > "$RESULTS/android-activity-processes.txt" || true
 adb shell ps -A > "$RESULTS/android-process-list.txt"

@@ -98,6 +98,23 @@ jobs:
           console.log('Mobile joystick and unified interaction button selectors verified.');
           JS
 
+      - name: Validate Android landscape touch-control breakpoints
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+          const css = readFileSync('style.css', 'utf8');
+          if (!css.includes('@media(max-width:1100px)')) {
+            throw new Error('Mobile controls must be enabled at tablet/phone landscape widths');
+          }
+          if (!css.includes('.mobile{display:flex}') && !css.includes('.mobile { display:flex')) {
+            throw new Error('Mobile control container display rule is missing');
+          }
+          if (!css.includes('.joystick{display:block')) {
+            throw new Error('Touch joystick display rule is missing');
+          }
+          console.log('Landscape Android touch-control breakpoint verified.');
+          JS
+
       - name: Assemble the local game files
         run: |
           mkdir -p www

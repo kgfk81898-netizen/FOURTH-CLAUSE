@@ -35,3 +35,14 @@ The current emulator remains the immediate CI gate. Firebase Test Lab can provid
 - AI reports are diagnostic suggestions, not authoritative test verdicts.
 - Human review is required before accepting visual changes or merging an agent pull request.
 - A real physical-device check is still required before calling the Android release production-ready.
+
+## Codex engineering assistant
+
+The repository includes a manual, review-first Codex workflow:
+- GitHub → Actions → **Codex AI engineering assistant** → Run workflow.
+- Choose target branch and describe one focused engineering task.
+- Codex runs in a restricted workspace and creates a patch artifact.
+- A separate job, without the OpenAI API key, applies the patch and opens a pull request.
+- Review the PR and CI results before merging. The workflow never merges automatically.
+
+Requires the repository Actions secret OPENAI_API_KEY. Codex API usage is billed separately from ChatGPT subscriptions. This workflow is manual by design: it does not let an AI agent make unattended production changes.

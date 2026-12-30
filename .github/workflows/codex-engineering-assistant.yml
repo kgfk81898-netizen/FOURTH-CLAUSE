@@ -1,0 +1,137 @@
+name: Codex AI engineering assistant
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_ref:
+        description: Branch to inspect and propose improvements for
+        required: true
+        default: android/capacitor-wrapper
+        type: string
+      task:
+        description: Focus for the AI engineer
+        required: true
+        default: "Audit the Android game startup, Three.js rendering, and touch controls. Reproduce a concrete issue with available checks, implement only a small safe fix, and add a regression check."
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codex-engineering-\${{ github.ref }}-\${{ inputs.target_ref }}
+  cancel-in-progress: false
+
+jobs:
+  codex:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout requested branch
+        uses: actions/checkout@v5
+        with:
+          ref: \${{ inputs.target_ref }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Run Codex engineering agent
+        id: codex
+        uses: openai/codex-action@v1
+        with:
+          openai-api-key: \${{ secrets.OPENAI_API_KEY }}
+          safety-strategy: drop-sudo
+          permission-profile: ":workspace"
+          output-file: codex-report.md
+          prompt: |
+            You are an independent senior engineer reviewing the FOURTH CLAUSE game.
+            Read AGENTS.md, .github/copilot-instructions.md, docs/AI-TOOLS.md if present,
+            and inspect the actual shipped Android path: src/main.js, index.html, style.css,
+            package.json, and Android workflow files.
+
+            Task from repository owner:
+            \${{ inputs.task }}
+
+            Rules:
+            - Do not assume UnityProject is the shipped Android game; the shipped path is
+              Three.js in src/main.js wrapped by Capacitor.
+            - Reproduce a concrete issue using available static checks or tests before fixing.
+            - Make only small, focused changes and add a regression test/check.
+            - Preserve mission story, save compatibility, and mobile landscape controls.
+            - Never disable a failing test just to get green.
+            - Do not add secrets, keys, credentials, or new paid services.
+            - Do not claim emulator or device validation unless you actually ran it.
+            - If no safe, reproducible fix is found, make no code changes and explain why.
+            - Do not commit or push. The next job will package your patch for human review.
+            - Summarize changed files, checks run, remaining risks, and whether changes were made.
+
+      - name: Export proposed patch
+        if: always()
+        run: |
+          git diff --binary HEAD > codex.patch
+          git status --short > codex-status.txt
+          test -f codex-report.md || printf '%s\n' 'Codex did not produce a report.' > codex-report.md
+
+      - name: Upload Codex proposal
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: codex-proposal-\${{ github.run_id }}
+          path: |
+            codex.patch
+            codex-status.txt
+            codex-report.md
+          if-no-files-found: error
+          retention-days: 14
+
+  propose-pr:
+    needs: codex
+    if: always() && needs.codex.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Checkout requested branch
+        uses: actions/checkout@v5
+        with:
+          ref: \${{ inputs.target_ref }}
+
+      - name: Download Codex proposal
+        uses: actions/download-artifact@v4
+        with:
+          name: codex-proposal-\${{ github.run_id }}
+          path: codex-proposal
+
+      - name: Apply AI patch if one exists
+        id: patch
+        run: |
+          if [ -s codex-proposal/codex.patch ]; then
+            git apply --check codex-proposal/codex.patch
+            git apply codex-proposal/codex.patch
+            if git diff --quiet; then
+              echo "changed=false" >> "$GITHUB_OUTPUT"
+            else
+              echo "changed=true" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+          cp codex-proposal/codex-report.md codex-report.md
+
+      - name: Open reviewable pull request
+        if: steps.patch.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: codex/ai-maintenance-\${{ github.run_id }}
+          delete-branch: true
+          title: "AI proposal: FOURTH CLAUSE engineering improvements"
+          body-path: codex-report.md
+          commit-message: "Propose AI-assisted FOURTH CLAUSE improvements"
+          add-paths: |
+            src/**
+            index.html
+            style.css
+            .github/**
+            docs/**
+            scripts/**

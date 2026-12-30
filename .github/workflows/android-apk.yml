@@ -1,0 +1,80 @@
+name: Build FOURTH CLAUSE Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - android/capacitor-wrapper
+
+permissions:
+  contents: read
+
+jobs:
+  android-debug-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install web and Capacitor dependencies
+        run: npm install
+
+      - name: Assemble the local game files
+        run: |
+          mkdir -p www
+          cp index.html style.css www/
+          cp -R src vendor www/
+          test -s www/index.html
+          test -s www/src/main.js
+          test -s www/vendor/three.module.js
+
+      - name: Generate Android project
+        run: npx cap add android
+
+      - name: Lock the game to landscape orientation
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          marker = 'android:screenOrientation="landscape"'
+          if marker not in s:
+              needle = 'android:exported="true"'
+              if needle not in s:
+                  raise SystemExit("Could not find the Capacitor main activity in AndroidManifest.xml")
+              s = s.replace(needle, needle + ' ' + marker, 1)
+              p.write_text(s)
+          PY
+
+      - name: Sync Capacitor assets
+        run: npx cap sync android
+
+      - name: Build debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: fourth-clause-android-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30

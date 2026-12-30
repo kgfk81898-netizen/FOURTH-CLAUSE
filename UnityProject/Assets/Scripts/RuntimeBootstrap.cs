@@ -52,20 +52,52 @@ namespace FourthClause
                 float p=i*blockSpacing;
                 CreatePrimitive("North-South road",PrimitiveType.Cube,new Vector3(p,.02f,0),new Vector3(13,.12f,extent*2),roadMaterial);
                 CreatePrimitive("East-West road",PrimitiveType.Cube,new Vector3(0,.02f,p),new Vector3(extent*2,.12f,13),roadMaterial);
-                CreateRoadMarkings(p, extent);
+
             }
+            CreateRoadMarkings(extent);
             for(int x=-half;x<half;x++)
             for(int z=-half;z<half;z++)
                 BuildBlock((x+.5f)*blockSpacing,(z+.5f)*blockSpacing,blockSpacing-15f);
         }
 
-        private void CreateRoadMarkings(float p,float extent)
+        private void CreateRoadMarkings(float extent)
         {
-            var paint=MakeMaterial("Road paint",new Color(.77f,.76f,.69f),0,.6f);
-            for(float z=-extent;z<extent;z+=11f)
-                CreatePrimitive("Broken lane line",PrimitiveType.Cube,new Vector3(p,.095f,z),new Vector3(.13f,.025f,4.2f),paint);
+            var vertices=new System.Collections.Generic.List<Vector3>();
+            var triangles=new System.Collections.Generic.List<int>();
+            var uvs=new System.Collections.Generic.List<Vector2>();
+            int half=blockCount/2;
+            for(int i=-half;i<=half;i++)
+            {
+                float x=i*blockSpacing;
+                for(float z=-extent;z<extent;z+=11f)
+                {
+                    int start=vertices.Count;
+                    vertices.Add(new Vector3(x-.065f,.108f,z-2.1f));
+                    vertices.Add(new Vector3(x-.065f,.108f,z+2.1f));
+                    vertices.Add(new Vector3(x+.065f,.108f,z+2.1f));
+                    vertices.Add(new Vector3(x+.065f,.108f,z-2.1f));
+                    uvs.Add(new Vector2(0,0)); uvs.Add(new Vector2(0,1));
+                    uvs.Add(new Vector2(1,1)); uvs.Add(new Vector2(1,0));
+                    triangles.Add(start); triangles.Add(start+1); triangles.Add(start+2);
+                    triangles.Add(start); triangles.Add(start+2); triangles.Add(start+3);
+                }
+            }
+            var mesh=new Mesh { name="Combined road markings" };
+            mesh.indexFormat=vertices.Count>65535
+                ? UnityEngine.Rendering.IndexFormat.UInt32
+                : UnityEngine.Rendering.IndexFormat.UInt16;
+            mesh.SetVertices(vertices);
+            mesh.SetTriangles(triangles,0);
+            mesh.SetUVs(0,uvs);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            var markings=new GameObject("Combined road markings");
+            markings.transform.SetParent(transform,false);
+            markings.AddComponent<MeshFilter>().sharedMesh=mesh;
+            var renderer=markings.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial=MakeMaterial("Road paint",new Color(.77f,.76f,.69f),0,.6f);
+            markings.isStatic=true;
         }
-
         private void BuildBlock(float x,float z,float size)
         {
             CreatePrimitive("Sidewalk block",PrimitiveType.Cube,new Vector3(x,.13f,z),new Vector3(size,.28f,size),sidewalkMaterial);

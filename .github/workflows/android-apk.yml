@@ -74,6 +74,25 @@ jobs:
           console.log('Vehicle lighting and runtime telemetry checks passed.');
           JS
 
+      - name: Check instanced street lighting and static batch bounds
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+          const source = readFileSync('src/main.js', 'utf8');
+          const start = source.indexOf('function buildInstancedStreetLamps(){');
+          const end = source.indexOf('function sidewalk', start);
+          if (start < 0 || end < 0) throw new Error('Instanced street lamp builder is missing');
+          const block = source.slice(start, end);
+          for (const token of ['new THREE.InstancedMesh(', 'setMatrixAt(i,transform.matrix)', 'instanceMatrix.needsUpdate=true', 'computeBoundingBox()', 'computeBoundingSphere()']) {
+            if (!block.includes(token)) throw new Error('Street lamp batch missing: ' + token);
+          }
+          if ((block.match(/new THREE.InstancedMesh\(/g) || []).length !== 3) {
+            throw new Error('Expected three instanced batches: poles, arms, and bulbs');
+          }
+          if (!source.includes('buildInstancedStreetLamps();')) throw new Error('Street lamp batches are never built');
+          console.log('Instanced street lamp batches and bounds verified.');
+          JS
+
       - name: Check renderer lifecycle and GPU recovery handling
         run: |
           node --input-type=module <<'JS'

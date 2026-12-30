@@ -142,6 +142,25 @@ for(let z=-65;z<=65;z+=22){
 for(let z=-62;z<=62;z+=16){streetLamp(-12.8,z);streetLamp(12.8,z)}
 // EXPANDED OPEN-WORLD DISTRICTS — Washington-inspired procedural grid.
 const CITY_LIMIT=220,BLOCK_SPACING=42;
+// Lightweight procedural buildings for distant blocks keep mobile rendering viable.
+const distantFacadeCanvas=document.createElement('canvas');distantFacadeCanvas.width=256;distantFacadeCanvas.height=256;
+const distantCtx=distantFacadeCanvas.getContext('2d');distantCtx.fillStyle='#777d80';distantCtx.fillRect(0,0,256,256);
+for(let yy=12;yy<250;yy+=38)for(let xx=12;xx<250;xx+=42){
+ distantCtx.fillStyle='#243b49';distantCtx.fillRect(xx,yy,23,25);
+ distantCtx.fillStyle='#a69e90';distantCtx.fillRect(xx-2,yy+25,27,4);
+}
+const distantFacadeTexture=new THREE.CanvasTexture(distantFacadeCanvas);
+const distantFacadeMaterial=new THREE.MeshStandardMaterial({map:distantFacadeTexture,roughness:.8});
+function districtBuilding(x,z,w,d,h,style){
+ const colors=[0xaaa397,0x858b8c,0x9c9384,0x747c80,0xb1aa9c];
+ const shell=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(colors[style%5],.9));
+ shell.position.set(x,h/2,z);shell.castShadow=true;shell.receiveShadow=true;scene.add(shell);
+ const front=new THREE.Mesh(new THREE.PlaneGeometry(w*.94,h*.92),distantFacadeMaterial);
+ front.position.set(x,h/2,z+d/2+.025);scene.add(front);
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.35,.35,d+.35),mat(0x625f58));
+ roof.position.set(x,h+.16,z);scene.add(roof);
+ cityObstacles.push({minX:x-w/2-1,maxX:x+w/2+1,minZ:z-d/2-1,maxZ:z+d/2+1});
+}
 function addCityRoad(x,z,w,d){
  const roadMesh=new THREE.Mesh(new THREE.PlaneGeometry(w,d),asphalt);
  roadMesh.rotation.x=-Math.PI/2;roadMesh.position.set(x,.04,z);roadMesh.receiveShadow=true;scene.add(roadMesh);
@@ -164,7 +183,7 @@ for(let gx=-5;gx<=5;gx++)for(let gz=-5;gz<=5;gz++){
   const ox=((n%2)-.5)*13+(n===2?3:0),oz=(Math.floor(n/2)-.5)*14;
   const bw=8+Math.abs(gx+n*3)%5,bd=9+Math.abs(gz+n*7)%5;
   const height=10+Math.abs((gx*13+gz*17+n*11)%38);
-  facadeBuilding(cx+ox,cz+oz,bw,bd,height,Math.abs(gx*5+gz*3+n)%5);
+  districtBuilding(cx+ox,cz+oz,bw,bd,height,Math.abs(gx*5+gz*3+n)%5);
  }
  if((gx+gz)%3===0){
   const alley=new THREE.Mesh(new THREE.PlaneGeometry(5,18),asphalt);

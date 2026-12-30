@@ -379,6 +379,73 @@ function tree(x,z){
  crowns.forEach((v,i)=>{const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(v[3],2),leafMats[i%3]);crown.position.set(v[0],v[1],v[2]);crown.scale.set(1,1.12,.96);crown.castShadow=true;crown.receiveShadow=true;group.add(crown)});
  scene.add(group);
 }
+
+/* URBAN ENVIRONMENT DETAIL PASS — street furniture, curbs, planting and waterfront dressing. */
+const envMaterials={
+ curb:mat(0x9b9a91,.94),metal:mat(0x303b3e,.55),wood:mat(0x594333,.86),
+ grass:mat(0x39583d,.98),leaf:mat(0x536b48,.96),stone:mat(0xb7ad9a,.88),
+ water:mat(0x3c6878,.28)
+};
+function streetBench(x,z,rotation=0){
+ const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rotation;
+ const seat=new THREE.Mesh(new THREE.BoxGeometry(2.1,.14,.52),envMaterials.wood);seat.position.y=.72;g.add(seat);
+ const back=new THREE.Mesh(new THREE.BoxGeometry(2.1,.62,.12),envMaterials.wood);back.position.set(0,1.02,-.2);g.add(back);
+ for(const px of [-.78,.78]){
+  const leg=new THREE.Mesh(new THREE.BoxGeometry(.12,.7,.4),envMaterials.metal);leg.position.set(px,.36,0);g.add(leg);
+  const support=new THREE.Mesh(new THREE.BoxGeometry(.1,.72,.1),envMaterials.metal);support.position.set(px,.98,-.2);g.add(support);
+ }
+ scene.add(g);
+}
+function streetBin(x,z){
+ const body=new THREE.Mesh(new THREE.CylinderGeometry(.34,.38,.9,12),envMaterials.metal);body.position.set(x,.52,z);scene.add(body);
+ const lid=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.12,12),envMaterials.curb);lid.position.set(x,1.02,z);scene.add(lid);
+}
+function bollard(x,z){
+ const post=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,.85,10),envMaterials.metal);post.position.set(x,.48,z);scene.add(post);
+ const cap=new THREE.Mesh(new THREE.SphereGeometry(.105,8,6),envMaterials.curb);cap.position.set(x,.93,z);scene.add(cap);
+}
+function planter(x,z,scale=1){
+ const box=new THREE.Mesh(new THREE.BoxGeometry(2.1*scale,.48*scale,1.15*scale),envMaterials.stone);box.position.set(x,.24*scale,z);scene.add(box);
+ for(let i=0;i<3;i++){
+  const shrub=new THREE.Mesh(new THREE.IcosahedronGeometry(.48*scale,1),envMaterials.leaf);
+  shrub.position.set(x+(i-1)*.52*scale,.72*scale,z);shrub.scale.set(1,.75,1);scene.add(shrub);
+ }
+}
+function curbRun(x,z,length,axis='x'){
+ const curb=new THREE.Mesh(new THREE.BoxGeometry(axis==='x'?length:.38,.24,axis==='x'?.38:length),envMaterials.curb);
+ curb.position.set(x,.12,z);scene.add(curb);
+}
+function grassPatch(x,z,w,d){
+ const patch=new THREE.Mesh(new THREE.PlaneGeometry(w,d),envMaterials.grass);
+ patch.rotation.x=-Math.PI/2;patch.position.set(x,.105,z);scene.add(patch);
+ for(let i=0;i<Math.max(4,Math.floor(w*d/85));i++){
+  const px=x+(Math.random()-.5)*w*.82,pz=z+(Math.random()-.5)*d*.82;
+  const tuft=new THREE.Mesh(new THREE.ConeGeometry(.08,.32,4),envMaterials.leaf);
+  tuft.position.set(px,.28,pz);tuft.rotation.z=(Math.random()-.5)*.55;scene.add(tuft);
+ }
+}
+function addStreetFurniture(){
+ // Benches, bins and planters around the civic green and reflecting pool.
+ for(const z of [91,133])for(const x of [-78,-42,0,42,78]){streetBench(x,z,x%2?0:Math.PI);planter(x+5,z,1)}
+ for(const x of [-105,-65,-25,15,55,95]){streetBin(x,86);streetBin(x,138)}
+ // Pedestrian bollards and curb segments along the central civic approaches.
+ for(const z of [-28,-12,4,20,36])for(const side of [-1,1])bollard(side*10.4,z);
+ for(let x=-108;x<145;x+=18){curbRun(x,78,16,'x');curbRun(x,146,16,'x')}
+ // Small landscaped pockets in the urban blocks.
+ for(const [x,z] of [[-135,-105],[-95,45],[115,-105],[145,35],[65,175],[-125,155]]){
+  grassPatch(x,z,10,8);planter(x+4,z+3,.8);
+ }
+ // Waterfront promenade: repeated lamps, benches and a stone edge.
+ for(let z=-135;z<=180;z+=35){streetBench(-190,z,Math.PI/2);streetLamp(-184,z);streetBin(-187,z+7)}
+ curbRun(-193,25,320,'z');
+ // Park paths and low planting around Rock Creek.
+ for(let z=-130;z<=-8;z+=30){
+  const path=new THREE.Mesh(new THREE.PlaneGeometry(5,18),mat(0x77796f,.96));
+  path.rotation.x=-Math.PI/2;path.position.set(-176,.12,z);scene.add(path);
+  for(const side of [-1,1])planter(-176+side*5,z,0.7);
+ }
+}
+addStreetFurniture();
 for(let z=-65;z<70;z+=8){tree(-14-Math.sin(z)*2,z);tree(14+Math.cos(z)*2,z)}
 // Parked convoy vehicles: environmental landmarks, not combat targets.
 

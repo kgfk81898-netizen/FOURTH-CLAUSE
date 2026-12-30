@@ -9,6 +9,7 @@ namespace FourthClause
         private CharacterController controller;
         private Vector3 verticalVelocity;
         private float yaw;
+        public void SetCameraYaw(float value){yaw=value;}
 
         private void Awake(){controller=GetComponent<CharacterController>();yaw=transform.eulerAngles.y;}
         private void Update()

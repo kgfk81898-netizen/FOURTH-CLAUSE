@@ -48,8 +48,9 @@ if [[ -z "$WIDTH" || -z "$HEIGHT" ]]; then
   exit 1
 fi
 
-adb shell input tap "$((WIDTH / 2))" "$((HEIGHT * 3 / 5))"
-sleep 8
+# The start button sits left of center in the landscape title panel.
+adb shell input tap "$((WIDTH * 39 / 100))" "$((HEIGHT * 65 / 100))"
+sleep 12
 adb exec-out screencap -p > "$SCREENSHOTS/02-after-start.png"
 adb shell dumpsys meminfo com.fourthclause.game > "$RESULTS/android-memory.txt"
 adb shell dumpsys activity processes com.fourthclause.game > "$RESULTS/android-activity-processes.txt" || true
@@ -68,6 +69,10 @@ sleep 3
 adb shell input tap "$((WIDTH * 9 / 10))" "$((HEIGHT * 4 / 5))"
 sleep 5
 adb exec-out screencap -p > "$SCREENSHOTS/03-after-controls.png"
+if cmp -s "$SCREENSHOTS/02-after-start.png" "$SCREENSHOTS/03-after-controls.png"; then
+  echo "::error::Gameplay screenshot did not change after touch controls; input may not be working."
+  exit 1
+fi
 adb logcat -d -t 12000 > "$RESULTS/logcat.txt"
 grep 'FOURTH_CLAUSE_PERF' "$RESULTS/logcat.txt" > "$RESULTS/performance-telemetry.txt" || true
 

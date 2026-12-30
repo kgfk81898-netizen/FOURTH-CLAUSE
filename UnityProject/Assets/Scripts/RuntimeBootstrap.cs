@@ -9,6 +9,7 @@ namespace FourthClause
         [SerializeField] private int blockCount = 5;
         [SerializeField] private float blockSpacing = 42f;
         [SerializeField] private Material roadMaterial, sidewalkMaterial, facadeMaterial, glassMaterial;
+        [SerializeField] private Material entranceMaterial;
 
         private void Start()
         {
@@ -44,6 +45,7 @@ namespace FourthClause
             sidewalkMaterial ??= MakeMaterial("Concrete", new Color(.38f,.39f,.37f), .05f, .88f);
             facadeMaterial ??= MakeMaterial("Warm stone", new Color(.42f,.39f,.34f), .05f, .82f);
             glassMaterial ??= MakeMaterial("Blue glass", new Color(.055f,.12f,.16f), .72f, .2f);
+            entranceMaterial ??= MakeMaterial("Dark entrance metal", new Color(.055f,.065f,.07f), .28f, .48f);
             int half = blockCount / 2;
             float extent = blockCount * blockSpacing;
             var ground=CreatePrimitive("City ground", PrimitiveType.Cube, new Vector3(0,-.8f,0), new Vector3(extent*2,.8f,extent*2), new Color(.16f,.19f,.17f));
@@ -130,9 +132,34 @@ namespace FourthClause
                 var building=CreatePrimitive("Stone facade",PrimitiveType.Cube,new Vector3(bx,h*.5f+.28f,bz),new Vector3(w,h,d),facadeMaterial);
                 building.isStatic=true;
                 AddWindows(bx,bz,w,h,d);
+                AddEntrance(bx,bz,w,d);
                 var roof=CreatePrimitive("Roof parapet",PrimitiveType.Cube,new Vector3(bx,h+.62f,bz),new Vector3(w+.25f,1.1f,d+.25f),facadeMaterial);
                 roof.isStatic=true;
             }
+        }
+
+        private void AddEntrance(float x,float z,float width,float depth)
+        {
+            // A recessed-looking ground-floor entrance on the street-facing side.
+            float doorWidth=Mathf.Min(1.8f,width*.24f);
+            float doorHeight=2.45f;
+            float frontZ=z-depth*.5f-.09f;
+            var door=CreatePrimitive(
+                "Building entrance door",
+                PrimitiveType.Cube,
+                new Vector3(x,.28f+doorHeight*.5f,frontZ),
+                new Vector3(doorWidth,doorHeight,.12f),
+                entranceMaterial);
+            door.isStatic=true;
+
+            // Small stone lintel gives the otherwise flat greybox facade a readable entrance.
+            var lintel=CreatePrimitive(
+                "Entrance lintel",
+                PrimitiveType.Cube,
+                new Vector3(x,.28f+doorHeight+.12f,frontZ+.015f),
+                new Vector3(doorWidth+.35f,.24f,.2f),
+                facadeMaterial);
+            lintel.isStatic=true;
         }
 
         private void AddWindows(float x,float z,float width,float height,float depth)

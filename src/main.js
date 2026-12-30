@@ -168,14 +168,22 @@ function facadeBuilding(x,z,w,d,h,style=0){
   for(let row=0;row<maxFloors;row++)for(let col=0;col<cols;col++){
    const xx=x-w/2+(col+.5)*w/cols, yy=1.55+row*2.05;
    if(yy>h+.1)continue;
-   addMesh(new THREE.BoxGeometry(.72,.98,.09),winMat,xx,yy,z+d/2+.07);
-   addMesh(new THREE.BoxGeometry(.84,.1,.16),trim,xx,yy-.54,z+d/2+.12);
+   // Dark recessed reveal, inset reflective pane, and projecting stone jambs.
+   addMesh(new THREE.BoxGeometry(.96,1.22,.12),dark,xx,yy,z+d/2-.035);
+   addMesh(new THREE.BoxGeometry(.68,.91,.045),winMat,xx,yy,z+d/2+.035);
+   addMesh(new THREE.BoxGeometry(.1,1.25,.2),trim,xx-.48,yy,z+d/2+.055);
+   addMesh(new THREE.BoxGeometry(.1,1.25,.2),trim,xx+.48,yy,z+d/2+.055);
+   addMesh(new THREE.BoxGeometry(1.02,.1,.2),trim,xx,yy-.62,z+d/2+.055);
+   addMesh(new THREE.BoxGeometry(1.02,.1,.2),trim,xx,yy+.62,z+d/2+.055);
   }
-  // Side windows and vertical pilasters add depth to the street-facing elevations.
+  // Side windows use the same inset reveal and projecting jamb treatment.
   const sideCols=Math.max(2,Math.floor(d/2.4));
   for(let row=0;row<maxFloors;row++)for(let col=0;col<sideCols;col++){
-   const zz=z-d/2+(col+.5)*d/sideCols;
-   addMesh(new THREE.BoxGeometry(.08,.92,.7),winMat,x+w/2+.06,1.58+row*2.05,zz);
+   const zz=z-d/2+(col+.5)*d/sideCols, yy=1.58+row*2.05;
+   addMesh(new THREE.BoxGeometry(.12,1.12,.9),dark,x+w/2+.015,yy,zz);
+   addMesh(new THREE.BoxGeometry(.045,.82,.62),winMat,x+w/2+.09,yy,zz);
+   addMesh(new THREE.BoxGeometry(.18,1.16,.1),trim,x+w/2+.1,yy,zz-.43);
+   addMesh(new THREE.BoxGeometry(.18,1.16,.1),trim,x+w/2+.1,yy,zz+.43);
   }
   for(let i=0;i<=cols;i++){
    const xx=x-w/2+i*w/cols;

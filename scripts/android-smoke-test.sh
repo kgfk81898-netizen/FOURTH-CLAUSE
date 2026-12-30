@@ -2,6 +2,7 @@
 set -euo pipefail
 
 ROOT="${GITHUB_WORKSPACE:?GITHUB_WORKSPACE is not set}"
+cd "$ROOT"
 APK="$ROOT/android/app/build/outputs/apk/debug/app-debug.apk"
 RESULTS="$ROOT/test-results"
 SCREENSHOTS="$RESULTS/screenshots"

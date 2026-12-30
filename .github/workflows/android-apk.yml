@@ -57,6 +57,42 @@ jobs:
         run: |
           node --input-type=module --check < src/main.js
           python3 -m py_compile scripts/ai_visual_review.py
+      - name: Validate GLTF, HDRI and post-processing asset pipeline
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync, existsSync } from 'node:fs';
+          const source = readFileSync('src/main.js', 'utf8');
+          const manager = readFileSync('src/AssetManager.js', 'utf8');
+          const html = readFileSync('index.html', 'utf8');
+          const packageJson = JSON.parse(readFileSync('package.json', 'utf8'));
+          const checks = [
+            ['GLTFLoader', 'GLTFLoader'],
+            ['DRACO compression loader', 'DRACOLoader'],
+            ['RGBE HDR loader', 'RGBELoader'],
+            ['PMREM environment filtering', 'PMREMGenerator'],
+            ['GLTF animation mixer', 'AnimationMixer'],
+            ['GLTF character asset path', 'cole_mercer.glb'],
+            ['Jacob GLB asset path', 'jacob_hunter.glb'],
+            ['armored SUV asset path', 'suv_armored.glb'],
+            ['interceptor GLB asset path', 'interceptor.glb'],
+            ['night city HDRI path', 'night_city.hdr'],
+            ['ACES tone mapping', 'ACESFilmicToneMapping'],
+            ['soft PCF shadows', 'PCFSoftShadowMap'],
+            ['bloom post-processing', 'UnrealBloomPass'],
+            ['wet asphalt normal map', 'normalMap:wetRoadMaps.normal'],
+            ['wet asphalt roughness map', 'roughnessMap:wetRoadMaps.roughness']
+          ];
+          for (const [label, token] of checks) {
+            if (!(source + manager).includes(token)) throw new Error('Missing asset pipeline feature: ' + label);
+          }
+          if (packageJson.dependencies.three !== '0.170.0') throw new Error('Three.js must stay pinned to r170.');
+          if (!html.includes('"three":"./vendor/three/build/three.module.js"')) throw new Error('Three.js import map is missing.');
+          for (const path of ['vendor/three/build/three.module.js','vendor/three/addons/loaders/GLTFLoader.js','vendor/three/addons/loaders/DRACOLoader.js','vendor/three/addons/loaders/RGBELoader.js','vendor/three/addons/postprocessing/UnrealBloomPass.js']) {
+            if (!existsSync(path)) throw new Error('Three.js addon staging failed: ' + path);
+          }
+          console.log('GLTF/HDRI/PMREM/animation/post-processing pipeline checks passed.');
+          JS
+
       - name: Check vehicle lamps and runtime performance telemetry
         run: |
           node --input-type=module <<'JS'

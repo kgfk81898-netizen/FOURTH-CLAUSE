@@ -13,6 +13,11 @@ renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 scene.add(new THREE.HemisphereLight(0xa9c4d8,0x27301e,2));
 const moon=new THREE.DirectionalLight(0xe1e9f2,2.2);moon.position.set(-25,40,15);moon.castShadow=true;scene.add(moon);
 const mat=(color,roughness=.85)=>new THREE.MeshStandardMaterial({color,roughness});
+const envMaterials={
+ curb:mat(0x9b9a91,.94),metal:mat(0x303b3e,.55),wood:mat(0x594333,.86),
+ grass:mat(0x39583d,.98),leaf:mat(0x536b48,.96),stone:mat(0xb7ad9a,.88),
+ water:mat(0x3c6878,.28)
+};
 const asphalt=mat(0x202a30),concrete=mat(0x51595b),stone=mat(0x77756d),dark=mat(0x10171c),glass= new THREE.MeshStandardMaterial({color:0x263b48,metalness:.55,roughness:.25});
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(520,520),mat(0x18251f));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 const road=new THREE.Mesh(new THREE.PlaneGeometry(18,150),asphalt);road.rotation.x=-Math.PI/2;road.position.y=.025;road.receiveShadow=true;scene.add(road);
@@ -368,11 +373,6 @@ function gridStreetName(name,x,z,rotation=0){
 }
 // STREET-LEVEL ENVIRONMENT PASS: planted verges, street furniture and pedestrian details.
 const urbanPropMaterials={metal:mat(0x30383a,.55),stone:mat(0x77766e,.92),wood:mat(0x594735,.88),green:mat(0x294735,.95),bin:mat(0x344b4b,.72)};
-const envMaterials={
- curb:mat(0x9b9a91,.94),metal:mat(0x303b3e,.55),wood:mat(0x594333,.86),
- grass:mat(0x39583d,.98),leaf:mat(0x536b48,.96),stone:mat(0xb7ad9a,.88),
- water:mat(0x3c6878,.28)
-};
 function streetBenchLegacy(x,z,rot=0){
  const g=new THREE.Group();
  const seat=new THREE.Mesh(new THREE.BoxGeometry(1.65,.12,.48),urbanPropMaterials.wood);seat.position.y=.58;g.add(seat);

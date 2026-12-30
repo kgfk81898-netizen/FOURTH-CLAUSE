@@ -161,6 +161,25 @@ function districtBuilding(x,z,w,d,h,style){
  roof.position.set(x,h+.16,z);scene.add(roof);
  cityObstacles.push({minX:x-w/2-1,maxX:x+w/2+1,minZ:z-d/2-1,maxZ:z+d/2+1});
 }
+
+function namedAvenue(name,x1,z1,x2,z2,width=10){
+ const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz),angle=-Math.atan2(dz,dx);
+ const road=new THREE.Mesh(new THREE.PlaneGeometry(len,width),asphalt);
+ road.rotation.x=-Math.PI/2;road.rotation.z=angle;road.position.set((x1+x2)/2,.055,(z1+z2)/2);road.receiveShadow=true;scene.add(road);
+ const edgeMat=mat(0xc1b28f,.8);
+ for(const side of [-1,1]){
+  const edge=new THREE.Mesh(new THREE.BoxGeometry(len,.035,.16),edgeMat);
+  edge.position.set((x1+x2)/2,.09,(z1+z2)/2);edge.rotation.y=angle;scene.add(edge);
+ }
+ const mid=new THREE.Vector3((x1+x2)/2,2.3,(z1+z2)/2);
+ const board=new THREE.Mesh(new THREE.BoxGeometry(8,.12,.12),mat(0x243b35));board.position.copy(mid);board.rotation.y=angle;scene.add(board);
+ const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const ctx=canvas.getContext('2d');ctx.fillStyle='#173c31';ctx.fillRect(0,0,512,128);ctx.strokeStyle='#d9d3bb';ctx.lineWidth=8;ctx.strokeRect(4,4,504,120);ctx.fillStyle='#f5f1df';ctx.font='bold 46px Arial';ctx.textAlign='center';ctx.fillText(name,256,82);
+ const sign=new THREE.Mesh(new THREE.PlaneGeometry(7.8,1.9),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(canvas),transparent:true,side:THREE.DoubleSide}));sign.position.copy(mid).add(new THREE.Vector3(0,1.1,0));sign.rotation.y=angle;scene.add(sign);
+}
+function gridStreetName(name,x,z,rotation=0){
+ const canvas=document.createElement('canvas');canvas.width=384;canvas.height=96;const ctx=canvas.getContext('2d');ctx.fillStyle='#174c3a';ctx.fillRect(0,0,384,96);ctx.strokeStyle='#eee7d1';ctx.lineWidth=6;ctx.strokeRect(3,3,378,90);ctx.fillStyle='#fff';ctx.font='bold 36px Arial';ctx.textAlign='center';ctx.fillText(name,192,62);
+ const sign=new THREE.Mesh(new THREE.PlaneGeometry(6,1.5),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(canvas),side:THREE.DoubleSide}));sign.position.set(x,3,z);sign.rotation.y=rotation;scene.add(sign);
+}
 function addCityRoad(x,z,w,d){
  const roadMesh=new THREE.Mesh(new THREE.PlaneGeometry(w,d),asphalt);
  roadMesh.rotation.x=-Math.PI/2;roadMesh.position.set(x,.04,z);roadMesh.receiveShadow=true;scene.add(roadMesh);
@@ -194,6 +213,20 @@ for(let q=-10;q<=10;q++)for(let k=-10;k<=10;k++){
  if((q+k)%2===0)streetLamp(q*BLOCK_SPACING+8,k*BLOCK_SPACING+8);
 }
 
+
+
+/* Named DC-style diagonals break the generic square grid and orient the player. */
+namedAvenue('PENNSYLVANIA AVENUE NW',-115,-72,155,55,12);
+namedAvenue('MASSACHUSETTS AVENUE NW',-175,-155,165,145,10);
+namedAvenue('CONSTITUTION AVENUE',-110,72,145,72,10);
+namedAvenue('INDEPENDENCE AVENUE',-110,138,145,138,10);
+namedAvenue('CONNECTICUT AVENUE NW',-60,-165,-8,5,9);
+namedAvenue('VERMONT AVENUE NW',-105,-150,-48,12,8);
+namedAvenue('NEW YORK AVENUE NW',-155,-95,100,175,9);
+gridStreetName('K STREET NW',-24,-16,Math.PI/2);
+gridStreetName('F STREET NW',34,-16,Math.PI/2);
+gridStreetName('14TH STREET NW',-70,-34,0);
+gridStreetName('17TH STREET NW',-112,-34,0);
 
 // District identity markers and recognizable skyline landmarks.
 function districtMarker(label,x,z,color=0xd0a45a){

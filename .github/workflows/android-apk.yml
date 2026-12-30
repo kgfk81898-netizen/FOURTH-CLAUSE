@@ -32,6 +32,11 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Set up Gradle dependency cache
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+
       - name: Install Android SDK components
         env:
           ANDROID_HOME: /usr/local/lib/android/sdk
@@ -239,7 +244,19 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew --no-daemon assembleDebug
+          # Retry transient Maven Central throttling (HTTP 429) without rebuilding the project from scratch.
+          for attempt in 1 2 3; do
+            if ./gradlew --no-daemon --max-workers=2 assembleDebug; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "Gradle build failed after three attempts."
+              exit 1
+            fi
+            delay=$((attempt * 30))
+            echo "Gradle dependency/build attempt $attempt failed; retrying in ${delay}s."
+            sleep "$delay"
+          done
 
       - name: Enable KVM for Android emulator
         run: |

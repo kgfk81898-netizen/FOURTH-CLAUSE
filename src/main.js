@@ -144,7 +144,27 @@ document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')int
 document.addEventListener('keyup',e=>keys[e.code]=false);
 renderer.domElement.addEventListener('click',()=>{if(started&&innerWidth>800&&document.pointerLockElement!==canvas)canvas.requestPointerLock?.()});
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas){yaw-=e.movementX*.002;pitch=Math.max(-.65,Math.min(.35,pitch-e.movementY*.0015))}});
-document.querySelectorAll('[data-move]').forEach(b=>{let k=b.dataset.move;const on=e=>{e.preventDefault();move[k]=1};const off=e=>{e.preventDefault();move[k]=0};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off)});
+// Mobile controls: capture each pointer so a held direction cannot be lost
+// when the finger drifts outside the button or the browser attempts a gesture.
+const activePointers=new Map();
+document.querySelectorAll('[data-move]').forEach(b=>{
+ const k=b.dataset.move;
+ const release=e=>{
+  if(e){e.preventDefault();activePointers.delete(e.pointerId)}
+  move[k]=[...activePointers.values()].includes(k)?1:0;
+ };
+ b.addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  b.setPointerCapture?.(e.pointerId);
+  activePointers.set(e.pointerId,k);
+  move[k]=1;
+ });
+ b.addEventListener('pointerup',release);
+ b.addEventListener('pointercancel',release);
+ b.addEventListener('lostpointercapture',release);
+});
+document.querySelector('.pad').addEventListener('contextmenu',e=>e.preventDefault());
+document.querySelector('.pad').addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 $('#touchInteract').addEventListener('pointerdown',e=>{e.preventDefault();interact()});
 function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.05);last=now;if(started&&missionState==='active'){remaining=Math.max(0,remaining-dt);if(remaining<=0){finishMission(false)}let s=Math.floor(remaining);$('#clock').textContent=[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(v=>String(v).padStart(2,'0')).join(':');let f=(keys.KeyW||keys.ArrowUp||move.forward?1:0)-(keys.KeyS||keys.ArrowDown||move.back?1:0),r=(keys.KeyD||keys.ArrowRight||move.right?1:0)-(keys.KeyA||keys.ArrowLeft||move.left?1:0);let dir=new THREE.Vector3(r,0,-f);if(dir.lengthSq()>0){dir.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);player.position.addScaledVector(dir,dt*6);player.rotation.y=Math.atan2(-dir.x,-dir.z)}player.position.x=THREE.MathUtils.clamp(player.position.x,-66,66);player.position.z=THREE.MathUtils.clamp(player.position.z,-68,68);items.forEach(it=>{if(!it.found){it.group.rotation.y+=dt*.8;it.core.position.y=.9+Math.sin(now*.002)*.12}});if(extraction.visible){extraction.rotation.y+=dt*.35;if(player.position.distanceTo(extraction.position)<2.8){finishMission(true)}}}let target=new THREE.Vector3(player.position.x,1.5,player.position.z);let offset=new THREE.Vector3(0,3.1,7.2).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.lerp(target.clone().add(offset),.12);camera.lookAt(target.clone().add(new THREE.Vector3(0,.25,0)));renderer.render(scene,camera)}
 requestAnimationFrame(animate);

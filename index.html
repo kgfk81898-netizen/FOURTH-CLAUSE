@@ -45,14 +45,39 @@
   </div>
   <script>
     (function(){
+      var box=document.getElementById('bootError');
+      var text=document.getElementById('bootErrorText');
       function showBootError(message){
-        var box=document.getElementById('bootError');
-        var text=document.getElementById('bootErrorText');
         if(box&&text){text.textContent=message;box.style.display='block';}
       }
-      window.addEventListener('error',function(e){showBootError('فشل تحميل أو تشغيل أحد ملفات اللعبة: '+(e.message||'خطأ JavaScript غير معروف'));});
-      window.addEventListener('unhandledrejection',function(e){showBootError('فشل تحميل مورد تحتاجه اللعبة: '+String(e.reason||'خطأ غير معروف'));});
-      setTimeout(function(){if(!window.__FOURTH_CLAUSE_READY__)showBootError('لم يكتمل تحميل محرك اللعبة خلال 24 ثانية. قد يكون السبب اتصال الإنترنت أو حظر تحميل Three.js أو عدم دعم WebGL في المتصفح.');},24000);
+      function describeError(e){
+        var parts=[];
+        if(e&&e.message)parts.push(e.message);
+        if(e&&e.filename)parts.push('File: '+e.filename);
+        if(e&&e.lineno)parts.push('Line: '+e.lineno+(e.colno?':'+e.colno:''));
+        if(e&&e.error&&e.error.stack)parts.push(e.error.stack);
+        return parts.join(' | ')||'Unknown JavaScript error';
+      }
+      window.addEventListener('error',function(e){
+        showBootError('GAME STARTUP ERROR — '+describeError(e));
+      });
+      window.addEventListener('unhandledrejection',function(e){
+        var reason=e.reason;
+        showBootError('PROMISE ERROR — '+(reason&&reason.stack?reason.stack:String(reason||'Unknown rejection')));
+      });
+      window.addEventListener('load',function(){
+        var script=document.querySelector('script[type="module"][src]');
+        if(script){
+          script.addEventListener('error',function(){
+            showBootError('MODULE LOAD ERROR — '+script.src+' could not be loaded. Check the deployed module path and server response.');
+          });
+        }
+      });
+      setTimeout(function(){
+        if(!window.__FOURTH_CLAUSE_READY__){
+          showBootError('STARTUP TIMEOUT — main.js did not set the ready flag. Check whether the module request succeeded and whether WebGL initialization threw an error.');
+        }
+      },24000);
     })();
   </script>
   <script type="module" src="./src/main.js?v=local-three-20261229-3"></script>

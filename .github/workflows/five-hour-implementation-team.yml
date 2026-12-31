@@ -24,6 +24,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
         with:
+          ref: main
           fetch-depth: 0
       - name: Create isolated implementation branch
         run: git switch -c "ai-session/${GITHUB_RUN_ID}"
@@ -31,6 +32,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Validate agent runner syntax
+        run: python -m py_compile tools/five_hour_implementation_team.py
       - name: Run bounded implementation cycles
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}

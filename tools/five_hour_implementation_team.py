@@ -83,14 +83,18 @@ def main() -> int:
         print(f"Implementation cycle {cycle}: specialist review then guarded implementation.", flush=True)
         specialist_env = os.environ.copy()
         specialist_env["TEAM_TASK"] = task + f"\nCycle {cycle}: identify the single safest high-value change."
-        specialist_run = run([sys.executable, "tools/ai_team_dispatcher.py"], env=specialist_env)
+        print(f"Cycle {cycle}: launching five specialist reviews (each provider request has a 120s timeout).", flush=True)
+        # Inherit stdout/stderr so GitHub Actions shows per-agent progress live.
+        specialist_run = subprocess.run(
+            [sys.executable, "tools/ai_team_dispatcher.py"],
+            cwd=ROOT, text=True, env=specialist_env,
+        )
         report_path = ROOT / "team-review.md"
         report = report_path.read_text(encoding="utf-8") if report_path.exists() else "No specialist report was produced."
-        if specialist_run.returncode and "Completed 0 of 5" in specialist_run.stdout:
+        if specialist_run.returncode and "Completed 0 of 5" in report:
             records.append(
                 f"## Cycle {cycle} — specialist review failed\n\n"
-                f"STDOUT:\n{specialist_run.stdout[-6000:]}\n\n"
-                f"STDERR:\n{specialist_run.stderr[-6000:]}\n\n"
+                f"Return code: {specialist_run.returncode}\n\n"
                 f"Report:\n{report[:6000]}"
             )
             write_log(task, records)
@@ -149,7 +153,9 @@ def main() -> int:
                 break
         records.append(record)
         write_log(task, records)
-        time.sleep(max(0, min(INTERVAL, deadline - time.monotonic())))
+        sleep_for = max(0, min(INTERVAL, deadline - time.monotonic()))
+        print(f"Cycle {cycle} saved. Next implementation cycle in {int(sleep_for)} seconds.", flush=True)
+        time.sleep(sleep_for)
     run(["git", "config", "user.name", "github-actions[bot]"])
     run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"])
     staged = run(["git", "add", "--", "docs"])

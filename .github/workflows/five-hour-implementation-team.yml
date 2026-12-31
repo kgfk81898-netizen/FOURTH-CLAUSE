@@ -47,7 +47,7 @@ jobs:
           AI_FALLBACK_PROVIDER: openai
           GEMINI_MODEL: gemini-4-hydrogen
           OPENAI_MODEL: gpt-4.1-mini
-          TEAM_TASK: ${{ inputs.task || 'Work through the FOURTH CLAUSE Part One development backlog. Read docs/VISUAL-REFERENCE-PACK.md and docs/WASHINGTON-FULL-CITY-WORLD-ADDENDUM.md. Continuously develop the playable Washington, D.C. city itself, not only planning documents: improve the connected street network, city blocks, buildings, landmarks, lighting, roads, traffic, pedestrians, navigation and runtime streaming. Prefer concrete Unity scene/prefab/script changes and procedural generation where suitable. Preserve Part One screenplay continuity, verify each change, and never claim Unity runtime testing unless actually performed.' }}
+          TEAM_TASK: "${{ inputs.task || 'Work through the FOURTH CLAUSE Part One development backlog. Read docs/VISUAL-REFERENCE-PACK.md and docs/WASHINGTON-FULL-CITY-WORLD-ADDENDUM.md. Continuously develop the playable Washington, D.C. city itself, not only planning documents: improve the connected street network, city blocks, buildings, landmarks, lighting, roads, traffic, pedestrians, navigation and runtime streaming. Prefer concrete Unity scene/prefab/script changes and procedural generation where suitable. Preserve Part One screenplay continuity, verify each change, and never claim Unity runtime testing unless actually performed.' }}"
           TEAM_DURATION_SECONDS: "18000"
           TEAM_INTERVAL_SECONDS: "1500"
         run: python tools/five_hour_implementation_team.py

@@ -91,7 +91,7 @@ def main() -> int:
         specialist_run = run([sys.executable, "tools/ai_team_dispatcher.py"], env=specialist_env)
         report_path = ROOT / "team-review.md"
         report = report_path.read_text(encoding="utf-8") if report_path.exists() else "No specialist report was produced."
-        completion = re.search(r"Completed (\\d+) of 5 specialist reviews\\.", specialist_run.stdout)
+        completion = re.search(r"Completed (\d+) of 5 specialist reviews\.", specialist_run.stdout)
         if specialist_run.returncode and (not completion or int(completion.group(1)) == 0):
             records.append(
                 f"## Cycle {cycle} — specialist review failed\n\n"

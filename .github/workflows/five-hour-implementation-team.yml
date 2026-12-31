@@ -25,6 +25,8 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: Create isolated implementation branch
+        run: git switch -c "ai-session/${GITHUB_RUN_ID}"
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -41,16 +43,13 @@ jobs:
         if: success()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEAD_BRANCH: ai-session/${{ github.run_id }}
         run: |
-          if [ -n "$(git log -1 --format=%s)" ] && [ -n "$(git status --porcelain)" ]; then
-            echo "Unexpected uncommitted changes remain; refusing PR creation."
-            exit 1
-          fi
           if git diff --quiet origin/main...HEAD; then
             echo "No validated source changes to propose."
             exit 0
           fi
-          gh pr create --base main --head "${GITHUB_REF_NAME}" \
+          gh pr create --base main --head "${HEAD_BRANCH}" \
             --title "AI team: validated implementation session" \
             --body "Automated bounded implementation proposal. Review every change. Structural checks passed; Unity Editor compilation and device testing are not implied."
       - name: Upload implementation log

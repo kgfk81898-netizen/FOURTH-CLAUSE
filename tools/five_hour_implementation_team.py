@@ -89,16 +89,24 @@ def main() -> int:
 
     while time.monotonic() < deadline:
         cycle += 1
-        print(f"Implementation cycle {cycle}: requesting a bounded source patch.", flush=True)
+        print(f"Implementation cycle {cycle}: running five specialist reviews before implementation.", flush=True)
+        specialist_env = os.environ.copy()
+        specialist_env["TEAM_TASK"] = task + f"\nImplementation cycle {cycle}: review current repository state and identify the single safest high-value change."
+        specialist_run = run([sys.executable, "tools/ai_team_dispatcher.py"], env=specialist_env)
+        specialist_report_path = ROOT / "team-review.md"
+        specialist_report = specialist_report_path.read_text(encoding="utf-8") if specialist_report_path.exists() else "No specialist report was produced."
+        if re.search(r"HTTP Error 429|insufficient_quota|quota exceeded|billing hard limit", specialist_report, re.IGNORECASE):
+            records.append(f"## Cycle {cycle}\n\nSpecialist team stopped because the API quota/rate limit is blocked.\n\n{specialist_report[:4000]}")
+            break
+        print(f"Specialist review completed with exit code {specialist_run.returncode}.", flush=True)
         prompt = (
             "You are the implementation lead for FOURTH CLAUSE Part One, Unity 6 URP, PC and Android. "
-            "Inspect the supplied repository context and perform exactly one small, useful implementation "
-            "slice for the task. Return ONLY a unified git diff inside a diff code fence, or the exact text "
-            "NO_SAFE_CHANGE if no safe code change can be justified. Never edit scenes, prefabs, .asset, .meta, "
-            "packages, project settings, workflows, secrets, or files outside UnityProject/Assets/Scripts/ "
-            "and docs/. Do not add dependencies. Preserve existing architecture and compile compatibility. "
-            "Do not claim tests were run. Include only complete, coherent changes; do not use placeholders.\\n"
-            f"Cycle: {cycle}\nTask: {task}\n\nCurrent context:\n{context}"
+            "Inspect the supplied repository context and the five specialist reviews. Implement exactly one small, useful, safe source change for the task. "
+            "Return ONLY a unified git diff inside a diff code fence, or the exact text NO_SAFE_CHANGE if no safe change can be justified. "
+            "Never edit scenes, prefabs, .asset, .meta, packages, project settings, workflows, secrets, or files outside UnityProject/Assets/Scripts/ and docs/. "
+            "Do not add dependencies. Preserve existing architecture and compile compatibility. Do not claim tests were run. "
+            "Include only complete, coherent changes; do not use placeholders.\n"
+            f"Cycle: {cycle}\nTask: {task}\n\nFive specialist reviews:\n{specialist_report[:18000]}\n\nCurrent context:\n{context}"
         )
         try:
             answer = api([

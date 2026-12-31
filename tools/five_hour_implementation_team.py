@@ -83,7 +83,7 @@ def main() -> int:
         print(f"Implementation cycle {cycle}: specialist review then guarded implementation.", flush=True)
         specialist_env = os.environ.copy()
         specialist_env["TEAM_TASK"] = task + f"\nCycle {cycle}: identify the single safest high-value change."
-        print(f"Cycle {cycle}: launching five specialist reviews (each provider request has a 120s timeout).", flush=True)
+        print(f"Cycle {cycle}: launching five specialist reviews (request timeout {os.getenv('AI_REQUEST_TIMEOUT_SECONDS', '300')}s; retries {os.getenv('AI_MAX_RETRIES', '2')}).", flush=True)
         # Inherit stdout/stderr so GitHub Actions shows per-agent progress live.
         specialist_run = subprocess.run(
             [sys.executable, "tools/ai_team_dispatcher.py"],
@@ -103,8 +103,8 @@ def main() -> int:
         if specialist_run.returncode:
             records.append(
                 f"## Cycle {cycle} — partial specialist failure\n\n"
-                f"STDOUT:\n{specialist_run.stdout[-3000:]}\n"
-                f"STDERR:\n{specialist_run.stderr[-3000:]}"
+                f"Dispatcher exit code: {specialist_run.returncode}\n"
+                f"Report:\n{report[:6000]}"
             )
         prompt = (
             "You are the implementation lead for FOURTH CLAUSE Part One, Unity 6 URP, PC and Android. "
@@ -123,7 +123,7 @@ def main() -> int:
             answer, provider = chat_completion([
                 {"role":"system","content":"Return a minimal valid unified diff or NO_SAFE_CHANGE. Never include shell commands."},
                 {"role":"user","content":prompt},
-            ], timeout=180)
+            ], timeout=max(30, int(os.getenv("AI_REQUEST_TIMEOUT_SECONDS", "300"))))
             patch = extract_patch(answer)
             if not patch:
                 record = f"## Cycle {cycle} ({provider})\n\n{answer[:5000]}\n"

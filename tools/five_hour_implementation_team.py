@@ -18,6 +18,20 @@ OUT.mkdir(exist_ok=True)
 def run(args, **kw):
     return subprocess.run(args, cwd=ROOT, text=True, capture_output=True, **kw)
 
+def run_streaming(args, **kw):
+    """Stream child output into the Actions log while retaining it for diagnostics."""
+    env = kw.pop("env", None)
+    process = subprocess.Popen(
+        args, cwd=ROOT, text=True, stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT, bufsize=1, env=env,
+    )
+    output = []
+    assert process.stdout is not None
+    for line in process.stdout:
+        output.append(line)
+        print(line, end="", flush=True)
+    return subprocess.CompletedProcess(args, process.wait(), "".join(output), "")
+
 def repo_context() -> str:
     paths = [
         "docs/AI_DEVELOPMENT_TEAM.md",
@@ -83,7 +97,9 @@ def main() -> int:
         print(f"Implementation cycle {cycle}: specialist review then guarded implementation.", flush=True)
         specialist_env = os.environ.copy()
         specialist_env["TEAM_TASK"] = task + f"\nCycle {cycle}: identify the single safest high-value change."
-        specialist_run = run([sys.executable, "tools/ai_team_dispatcher.py"], env=specialist_env)
+        print(f"Cycle {cycle}: launching five specialist reviews.", flush=True)
+        specialist_run = run_streaming([sys.executable, "tools/ai_team_dispatcher.py"], env=specialist_env)
+        print(f"Cycle {cycle}: specialist review process exited with {specialist_run.returncode}.", flush=True)
         report_path = ROOT / "team-review.md"
         report = report_path.read_text(encoding="utf-8") if report_path.exists() else "No specialist report was produced."
         if specialist_run.returncode and "Completed 0 of 5" in specialist_run.stdout:
@@ -149,6 +165,7 @@ def main() -> int:
                 break
         records.append(record)
         write_log(task, records)
+        print(f"Cycle {cycle}: implementation result saved. Next cycle in up to {INTERVAL} seconds.", flush=True)
         time.sleep(max(0, min(INTERVAL, deadline - time.monotonic())))
     run(["git", "config", "user.name", "github-actions[bot]"])
     run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"])

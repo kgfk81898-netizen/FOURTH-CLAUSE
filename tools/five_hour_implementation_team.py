@@ -83,7 +83,7 @@ def main() -> int:
         ], timeout=max(30, int(os.getenv("AI_REQUEST_TIMEOUT_SECONDS", "300"))))
         print(f"Preflight passed: {preflight_provider} responded.", flush=True)
     except Exception as exc:
-        write_log(task, [f"## Preflight failed\\n\\n{exc}"])
+        write_log(task, [f"## Preflight failed\n\n{exc}"])
         print(f"Preflight failed; no agents launched: {exc}", flush=True)
         return 2
     deadline = time.monotonic() + DURATION
@@ -104,10 +104,10 @@ def main() -> int:
         report = report_path.read_text(encoding="utf-8") if report_path.exists() else "No specialist report was produced."
         if specialist_run.returncode:
             records.append(
-                f"## Cycle {cycle} — specialist review incomplete\\n\\n"
-                f"Dispatcher exit code: {specialist_run.returncode}\\n"
-                f"All five specialist reviews are required before implementation.\\n\\n"
-                f"Report:\\n{report[:6000]}"
+                f"## Cycle {cycle} — specialist review incomplete\n\n"
+                f"Dispatcher exit code: {specialist_run.returncode}\n"
+                f"All five specialist reviews are required before implementation.\n\n"
+                f"Report:\n{report[:6000]}"
             )
             write_log(task, records)
             print("Specialist review incomplete; stopping before implementation.", flush=True)

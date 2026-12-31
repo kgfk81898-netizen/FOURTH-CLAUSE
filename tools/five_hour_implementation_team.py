@@ -123,7 +123,7 @@ def main() -> int:
             answer, provider = chat_completion([
                 {"role":"system","content":"Return a minimal valid unified diff or NO_SAFE_CHANGE. Never include shell commands."},
                 {"role":"user","content":prompt},
-            ], timeout=180)
+            ], timeout=180, reasoning_effort="high")
             patch = extract_patch(answer)
             if not patch:
                 record = f"## Cycle {cycle} ({provider})\n\n{answer[:5000]}\n"

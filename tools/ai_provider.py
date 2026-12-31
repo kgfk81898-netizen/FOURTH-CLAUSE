@@ -27,7 +27,7 @@ PROVIDERS = {
     },
 }
 
-def _request(provider: str, messages: list[dict], timeout: int) -> str:
+def _request(provider: str, messages: list[dict], timeout: int, reasoning_effort: str | None = None) -> str:
     config = PROVIDERS[provider]
     key = os.getenv(config["key_env"], "").strip()
     if not key:
@@ -42,7 +42,7 @@ def _request(provider: str, messages: list[dict], timeout: int) -> str:
     # latency/cost trade-off for the repeated specialist and implementation
     # turns in this bounded CI agent loop. The setting is configurable.
     if provider == "gemini":
-        request_payload["reasoning_effort"] = os.getenv("GEMINI_REASONING_EFFORT", "medium").strip().lower()
+        request_payload["reasoning_effort"] = (reasoning_effort or os.getenv("GEMINI_REASONING_EFFORT", "high")).strip().lower()
     payload = json.dumps(request_payload).encode("utf-8")
     request = urllib.request.Request(
         config["base_url"],
@@ -67,13 +67,13 @@ def _request(provider: str, messages: list[dict], timeout: int) -> str:
         raise RuntimeError(f"{provider} returned empty message content.")
     return content.strip()
 
-def chat_completion(messages: list[dict], timeout: int = 120) -> tuple[str, str]:
+def chat_completion(messages: list[dict], timeout: int = 120, reasoning_effort: str | None = None) -> tuple[str, str]:
     primary = os.getenv("AI_PRIMARY_PROVIDER", "gemini").strip().lower()
     fallback = os.getenv("AI_FALLBACK_PROVIDER", "deepseek").strip().lower()
     if primary not in PROVIDERS:
         raise RuntimeError(f"Unsupported AI_PRIMARY_PROVIDER: {primary}")
     try:
-        return _request(primary, messages, timeout), primary
+        return _request(primary, messages, timeout, reasoning_effort), primary
     except Exception as primary_error:
         if fallback == "none" or fallback == primary or fallback not in PROVIDERS:
             raise

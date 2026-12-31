@@ -65,7 +65,7 @@ jobs:
           fi
           gh pr create --base main --head "${HEAD_BRANCH}" \
             --title "AI team: automated validated implementation session" \
-            --body "Autonomous city-development change. The agent team ran repository structural checks. Unity Editor compilation and device testing are not implied." \
+            --body "Autonomous city-development change. The agent team ran repository structural checks. Unity Editor compilation and device testing are not implied."
 
       - name: Upload implementation log
         if: always()

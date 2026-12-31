@@ -18,6 +18,19 @@ OUT.mkdir(exist_ok=True)
 def run(args, **kw):
     return subprocess.run(args, cwd=ROOT, text=True, capture_output=True, **kw)
 
+def run_streaming(args, env=None):
+    """Run a child process while forwarding its output into the Actions log."""
+    process = subprocess.Popen(
+        args, cwd=ROOT, env=env, text=True, stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT, bufsize=1
+    )
+    captured = []
+    assert process.stdout is not None
+    for line in process.stdout:
+        captured.append(line)
+        print(line, end="", flush=True)
+    return subprocess.CompletedProcess(args, process.wait(), "".join(captured), "")
+
 def repo_context() -> str:
     paths = [
         "docs/AI_DEVELOPMENT_TEAM.md",
@@ -83,7 +96,8 @@ def main() -> int:
         print(f"Implementation cycle {cycle}: specialist review then guarded implementation.", flush=True)
         specialist_env = os.environ.copy()
         specialist_env["TEAM_TASK"] = task + f"\nCycle {cycle}: identify the single safest high-value change."
-        specialist_run = run([sys.executable, "tools/ai_team_dispatcher.py"], env=specialist_env)
+        specialist_env["PYTHONUNBUFFERED"] = "1"
+        specialist_run = run_streaming([sys.executable, "tools/ai_team_dispatcher.py"], env=specialist_env)
         report_path = ROOT / "team-review.md"
         report = report_path.read_text(encoding="utf-8") if report_path.exists() else "No specialist report was produced."
         if specialist_run.returncode and "Completed 0 of 5" in specialist_run.stdout:
@@ -116,10 +130,12 @@ def main() -> int:
             f"Cycle: {cycle}\nTask: {task}\n\nSpecialist reviews:\n{report[:18000]}\n\nRepository context:\n{context}"
         )
         try:
+            print(f"[implementation:start] cycle {cycle}", flush=True)
             answer, provider = chat_completion([
                 {"role":"system","content":"Return a minimal valid unified diff or NO_SAFE_CHANGE. Never include shell commands."},
                 {"role":"user","content":prompt},
             ], timeout=180)
+            print(f"[implementation:done] cycle {cycle} via {provider}", flush=True)
             patch = extract_patch(answer)
             if not patch:
                 record = f"## Cycle {cycle} ({provider})\n\n{answer[:5000]}\n"
@@ -142,6 +158,7 @@ def main() -> int:
                 record = f"## Cycle {cycle} ({provider})\n\nPatch applied; structural validation passed.\n\n{run(['git','diff','--stat']).stdout}\n{validation_text[:4000]}"
                 context = repo_context()
         except Exception as exc:
+            print(f"[implementation:failed] cycle {cycle}: {exc}", flush=True)
             record = f"## Cycle {cycle}\n\nFAILED: {exc}\n"
             if "429" in str(exc) or "quota" in str(exc).lower():
                 records.append(record)

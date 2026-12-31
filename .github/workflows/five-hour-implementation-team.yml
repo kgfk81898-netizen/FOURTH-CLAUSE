@@ -33,7 +33,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Validate agent runner syntax
-        run: python -m py_compile tools/five_hour_implementation_team.py
+        run: python -m py_compile tools/five_hour_implementation_team.py tools/ai_team_dispatcher.py tools/validate_unity_project.py
       - name: Run bounded implementation cycles
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}

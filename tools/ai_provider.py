@@ -83,3 +83,10 @@ def chat_completion(messages: list[dict], timeout: int = 120) -> tuple[str, str]
             raise RuntimeError(
                 f"Primary {primary} failed: {primary_error}; fallback {fallback} failed: {fallback_error}"
             ) from fallback_error
+
+
+def chat_with_provider(provider: str, messages: list[dict], timeout: int = 120) -> str:
+    """Call one explicitly selected provider; never silently switch models."""
+    if provider not in PROVIDERS:
+        raise RuntimeError(f"Unsupported AI provider: {provider}")
+    return _request(provider, messages, timeout)

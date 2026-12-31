@@ -18,6 +18,7 @@ permissions:
 concurrency:
   group: fourth-clause-automatic-implementation
   cancel-in-progress: false
+  queue: max
 
 jobs:
   implement:

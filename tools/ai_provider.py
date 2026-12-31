@@ -3,6 +3,8 @@
 from __future__ import annotations
 import json
 import os
+import time
+import socket
 import urllib.error
 import urllib.request
 
@@ -53,12 +55,28 @@ def _request(provider: str, messages: list[dict], timeout: int) -> str:
         },
         method="POST",
     )
-    try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            data = json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="replace")[:2000]
-        raise RuntimeError(f"{provider} HTTP {exc.code}: {detail}") from exc
+    retries = max(0, int(os.getenv("AI_MAX_RETRIES", "2")))
+    retryable_http = {408, 500, 502, 503, 504}
+    for attempt in range(retries + 1):
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                data = json.loads(response.read().decode("utf-8"))
+            break
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", errors="replace")[:2000]
+            if exc.code in retryable_http and attempt < retries:
+                delay = min(20, 2 ** attempt)
+                print(f"{provider} HTTP {exc.code}; retry {attempt + 1}/{retries} in {delay}s.", flush=True)
+                time.sleep(delay)
+                continue
+            raise RuntimeError(f"{provider} HTTP {exc.code}: {detail}") from exc
+        except (urllib.error.URLError, TimeoutError, socket.timeout, ConnectionError) as exc:
+            if attempt < retries:
+                delay = min(20, 2 ** attempt)
+                print(f"{provider} transient connection failure ({exc}); retry {attempt + 1}/{retries} in {delay}s.", flush=True)
+                time.sleep(delay)
+                continue
+            raise RuntimeError(f"{provider} connection failed after {attempt + 1} attempts: {exc}") from exc
     choices = data.get("choices") or []
     if not choices:
         raise RuntimeError(f"{provider} returned no choices.")
@@ -67,7 +85,9 @@ def _request(provider: str, messages: list[dict], timeout: int) -> str:
         raise RuntimeError(f"{provider} returned empty message content.")
     return content.strip()
 
-def chat_completion(messages: list[dict], timeout: int = 120) -> tuple[str, str]:
+def chat_completion(messages: list[dict], timeout: int | None = None) -> tuple[str, str]:
+    if timeout is None:
+        timeout = max(30, int(os.getenv("AI_REQUEST_TIMEOUT_SECONDS", "300")))
     primary = os.getenv("AI_PRIMARY_PROVIDER", "gemini").strip().lower()
     fallback = os.getenv("AI_FALLBACK_PROVIDER", "deepseek").strip().lower()
     if primary not in PROVIDERS:
@@ -91,7 +111,9 @@ def chat_completion(messages: list[dict], timeout: int = 120) -> tuple[str, str]
             ) from fallback_error
 
 
-def chat_with_provider(provider: str, messages: list[dict], timeout: int = 120) -> str:
+def chat_with_provider(provider: str, messages: list[dict], timeout: int | None = None) -> str:
+    if timeout is None:
+        timeout = max(30, int(os.getenv("AI_REQUEST_TIMEOUT_SECONDS", "300")))
     """Call one explicitly selected provider; never silently switch models."""
     if provider not in PROVIDERS:
         raise RuntimeError(f"Unsupported AI provider: {provider}")

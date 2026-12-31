@@ -152,7 +152,7 @@ def main() -> int:
         time.sleep(max(0, min(INTERVAL, deadline - time.monotonic())))
     run(["git", "config", "user.name", "github-actions[bot]"])
     run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"])
-    staged = run(["git", "add", "--", "UnityProject/Assets/Scripts", "docs"])
+    staged = run(["git", "add", "--", "UnityProject/Assets/Scripts", "UnityProject/Assets/Scenes", "UnityProject/Assets/Prefabs", "UnityProject/Assets/Art", "docs"])
     if staged.returncode:
         print(staged.stderr); return 1
     staged_diff = run(["git", "diff", "--cached", "--quiet"])

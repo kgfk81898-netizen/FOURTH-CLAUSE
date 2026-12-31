@@ -83,7 +83,7 @@ def main() -> int:
         print(f"Implementation cycle {cycle}: specialist review then guarded implementation.", flush=True)
         specialist_env = os.environ.copy()
         specialist_env["TEAM_TASK"] = task + f"\nCycle {cycle}: identify the single safest high-value change."
-        print(f"Cycle {cycle}: launching five specialist reviews (request timeout {os.getenv("AI_REQUEST_TIMEOUT_SECONDS", "300")}s; retries {os.getenv("AI_MAX_RETRIES", "2")}).", flush=True)
+        print(f"Cycle {cycle}: launching five specialist reviews (request timeout {os.getenv('AI_REQUEST_TIMEOUT_SECONDS', '300')}s; retries {os.getenv('AI_MAX_RETRIES', '2')}).", flush=True)
         # Inherit stdout/stderr so GitHub Actions shows per-agent progress live.
         specialist_run = subprocess.run(
             [sys.executable, "tools/ai_team_dispatcher.py"],

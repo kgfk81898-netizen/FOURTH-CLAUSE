@@ -31,21 +31,21 @@ def repo_context() -> str:
     for rel in paths:
         path = ROOT / rel
         if path.exists():
-            chunks.append(f"\\n--- {rel} ---\\n{path.read_text(encoding='utf-8')[:14000]}")
-    return "\\n".join(chunks)
+            chunks.append(f"\n--- {rel} ---\n{path.read_text(encoding='utf-8')[:14000]}")
+    return "\n".join(chunks)
 
 def extract_patch(answer: str) -> str:
-    match = re.search(r"```diff\\s*(.*?)\\s*```", answer, re.S)
+    match = re.search(r"```diff\s*(.*?)\s*```", answer, re.S)
     if match:
-        return match.group(1).strip() + "\\n"
+        return match.group(1).strip() + "\n"
     if answer.lstrip().startswith("diff --git "):
-        return answer.strip() + "\\n"
+        return answer.strip() + "\n"
     return ""
 
 def validate_paths(patch: str) -> None:
     if len(patch.encode()) > MAX_PATCH_BYTES:
         raise ValueError("Patch exceeds 120 KB.")
-    paths = re.findall(r"^(?:\\+\\+\\+|---) [ab]/(.+)$", patch, re.M)
+    paths = re.findall(r"^(?:\+\+\+|---) [ab]/(.+)$", patch, re.M)
     unique = set(paths)
     if not unique:
         raise ValueError("No standard unified-diff file paths found.")
@@ -61,10 +61,10 @@ def validate_paths(patch: str) -> None:
 
 def write_log(task: str, records: list[str]) -> None:
     (OUT / "IMPLEMENTATION-LOG.md").write_text(
-        "# FOURTH CLAUSE — Implementation session\\n\\n"
-        f"Task: {task}\\nPrimary provider: {os.getenv('AI_PRIMARY_PROVIDER','gemini')}\\n"
-        f"Fallback provider: {os.getenv('AI_FALLBACK_PROVIDER','none')}\\n\\n"
-        + "\\n".join(records), encoding="utf-8")
+        "# FOURTH CLAUSE — Implementation session\n\n"
+        f"Task: {task}\nPrimary provider: {os.getenv('AI_PRIMARY_PROVIDER','gemini')}\n"
+        f"Fallback provider: {os.getenv('AI_FALLBACK_PROVIDER','none')}\n\n"
+        + "\n".join(records), encoding="utf-8")
 
 def main() -> int:
     if not any(os.getenv(name) for name in ("GEMINI_API_KEY", "DEEPSEEK_API_KEY", "OPENAI_API_KEY")):
@@ -80,25 +80,25 @@ def main() -> int:
         cycle += 1
         print(f"Implementation cycle {cycle}: specialist review then guarded implementation.", flush=True)
         specialist_env = os.environ.copy()
-        specialist_env["TEAM_TASK"] = task + f"\\nCycle {cycle}: identify the single safest high-value change."
+        specialist_env["TEAM_TASK"] = task + f"\nCycle {cycle}: identify the single safest high-value change."
         specialist_run = run([sys.executable, "tools/ai_team_dispatcher.py"], env=specialist_env)
         report_path = ROOT / "team-review.md"
         report = report_path.read_text(encoding="utf-8") if report_path.exists() else "No specialist report was produced."
         if specialist_run.returncode and "Completed 0 of 5" in specialist_run.stdout:
             records.append(
-                f"## Cycle {cycle} — specialist review failed\\n\\n"
-                f"STDOUT:\\n{specialist_run.stdout[-6000:]}\\n\\n"
-                f"STDERR:\\n{specialist_run.stderr[-6000:]}\\n\\n"
-                f"Report:\\n{report[:6000]}"
+                f"## Cycle {cycle} — specialist review failed\n\n"
+                f"STDOUT:\n{specialist_run.stdout[-6000:]}\n\n"
+                f"STDERR:\n{specialist_run.stderr[-6000:]}\n\n"
+                f"Report:\n{report[:6000]}"
             )
             write_log(task, records)
             print("All five specialist agents failed; stopping instead of reporting a false success.", flush=True)
             return 2
         if specialist_run.returncode:
             records.append(
-                f"## Cycle {cycle} — partial specialist failure\\n\\n"
-                f"STDOUT:\\n{specialist_run.stdout[-3000:]}\\n"
-                f"STDERR:\\n{specialist_run.stderr[-3000:]}"
+                f"## Cycle {cycle} — partial specialist failure\n\n"
+                f"STDOUT:\n{specialist_run.stdout[-3000:]}\n"
+                f"STDERR:\n{specialist_run.stderr[-3000:]}"
             )
         prompt = (
             "You are the implementation lead for FOURTH CLAUSE Part One, Unity 6 URP, PC and Android. "
@@ -106,8 +106,8 @@ def main() -> int:
             "Return ONLY a unified git diff inside a diff code fence, or the exact text NO_SAFE_CHANGE. "
             "Never edit scenes, prefabs, .asset, .meta, packages, project settings, workflows, secrets, or files outside "
             "UnityProject/Assets/Scripts/ and docs/. Do not add dependencies. Preserve architecture. "
-            "Do not claim tests were run. No placeholders.\\n"
-            f"Cycle: {cycle}\\nTask: {task}\\n\\nSpecialist reviews:\\n{report[:18000]}\\n\\nRepository context:\\n{context}"
+            "Do not claim tests were run. No placeholders.\n"
+            f"Cycle: {cycle}\nTask: {task}\n\nSpecialist reviews:\n{report[:18000]}\n\nRepository context:\n{context}"
         )
         try:
             answer, provider = chat_completion([
@@ -116,7 +116,7 @@ def main() -> int:
             ], timeout=180)
             patch = extract_patch(answer)
             if not patch:
-                record = f"## Cycle {cycle} ({provider})\\n\\n{answer[:5000]}\\n"
+                record = f"## Cycle {cycle} ({provider})\n\n{answer[:5000]}\n"
             else:
                 validate_paths(patch)
                 patch_file = OUT / f"cycle-{cycle:02d}.patch"
@@ -132,11 +132,11 @@ def main() -> int:
                 validation_text = report_file.read_text(encoding="utf-8") if report_file.exists() else validation.stdout
                 if validation.returncode:
                     run(["git", "apply", "--reverse", str(patch_file)])
-                    raise RuntimeError("Structural validation failed; patch reverted.\\n" + validation_text[:4000])
-                record = f"## Cycle {cycle} ({provider})\\n\\nPatch applied; structural validation passed.\\n\\n{run(['git','diff','--stat']).stdout}\\n{validation_text[:4000]}"
+                    raise RuntimeError("Structural validation failed; patch reverted.\n" + validation_text[:4000])
+                record = f"## Cycle {cycle} ({provider})\n\nPatch applied; structural validation passed.\n\n{run(['git','diff','--stat']).stdout}\n{validation_text[:4000]}"
                 context = repo_context()
         except Exception as exc:
-            record = f"## Cycle {cycle}\\n\\nFAILED: {exc}\\n"
+            record = f"## Cycle {cycle}\n\nFAILED: {exc}\n"
             if "429" in str(exc) or "quota" in str(exc).lower():
                 records.append(record)
                 write_log(task, records)

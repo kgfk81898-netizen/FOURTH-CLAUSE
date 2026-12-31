@@ -33,11 +33,17 @@ def _request(provider: str, messages: list[dict], timeout: int) -> str:
     if not key:
         raise RuntimeError(f"{config['key_env']} is not configured.")
     model = os.getenv(config["model_env"], config["default_model"])
-    payload = json.dumps({
+    request_payload = {
         "model": model,
         "messages": messages,
         "temperature": 0.2,
-    }).encode("utf-8")
+    }
+    # Gemini 4 Hydrogen defaults to HIGH thinking. MEDIUM is a better
+    # latency/cost trade-off for the repeated specialist and implementation
+    # turns in this bounded CI agent loop. The setting is configurable.
+    if provider == "gemini":
+        request_payload["reasoning_effort"] = os.getenv("GEMINI_REASONING_EFFORT", "medium").strip().lower()
+    payload = json.dumps(request_payload).encode("utf-8")
     request = urllib.request.Request(
         config["base_url"],
         data=payload,

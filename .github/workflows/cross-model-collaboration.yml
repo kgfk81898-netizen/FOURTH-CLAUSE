@@ -1,0 +1,46 @@
+name: FOURTH CLAUSE — Cross-model AI collaboration
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Question or development task for the two-model review"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fourth-clause-cross-model-review
+  cancel-in-progress: false
+
+jobs:
+  collaborate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate Python syntax
+        run: python -m py_compile tools/ai_provider.py tools/ai_collaboration.py
+      - name: Run Gemini and OpenAI collaboration
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GEMINI_MODEL: gemini-4-hydrogen
+          OPENAI_MODEL: gpt-4.1-mini
+          COLLAB_TASK: ${{ inputs.task || 'Review the current FOURTH CLAUSE development priorities and propose one safe, verifiable next step.' }}
+        run: python tools/ai_collaboration.py
+      - name: Upload collaboration report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fourth-clause-cross-model-review
+          path: ai-team-session/CROSS-MODEL-REVIEW.md
+          if-no-files-found: warn
+          retention-days: 30

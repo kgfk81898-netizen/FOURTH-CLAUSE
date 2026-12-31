@@ -75,8 +75,23 @@ def main() -> int:
     task = os.getenv("TEAM_TASK", "").strip()
     if not task:
         task = "Review the FOURTH CLAUSE development backlog and implement one safe, verifiable improvement."
+    records = []
+    print("Preflight: checking primary AI provider credentials and response.", flush=True)
+    try:
+        preflight_answer, preflight_provider = chat_completion([
+            {"role": "system", "content": "Reply with exactly READY."},
+            {"role": "user", "content": "Provider connectivity check. Reply READY."},
+        ], timeout=max(30, int(os.getenv("AI_REQUEST_TIMEOUT_SECONDS", "300"))))
+        if "READY" not in preflight_answer.upper():
+            raise RuntimeError(f"Provider preflight returned an unexpected response from {preflight_provider}.")
+        print(f"Preflight passed: {preflight_provider} responded.", flush=True)
+    except Exception as exc:
+        records.append(f"## Provider preflight failed\n\n{exc}")
+        write_log(task, records)
+        print(f"Provider preflight failed; stopping before specialist calls: {exc}", flush=True)
+        return 2
     deadline = time.monotonic() + DURATION
-    cycle, records = 0, []
+    cycle = 0
     context = repo_context()
     while time.monotonic() < deadline:
         cycle += 1
@@ -91,21 +106,17 @@ def main() -> int:
         )
         report_path = ROOT / "team-review.md"
         report = report_path.read_text(encoding="utf-8") if report_path.exists() else "No specialist report was produced."
-        if specialist_run.returncode and "Completed 0 of 5" in report:
-            records.append(
-                f"## Cycle {cycle} — specialist review failed\n\n"
-                f"Return code: {specialist_run.returncode}\n\n"
-                f"Report:\n{report[:6000]}"
-            )
-            write_log(task, records)
-            print("All five specialist agents failed; stopping instead of reporting a false success.", flush=True)
-            return 2
-        if specialist_run.returncode:
-            records.append(
-                f"## Cycle {cycle} — partial specialist failure\n\n"
+        if specialist_run.returncode != 0:
+            record = (
+                f"## Cycle {cycle} — specialist review incomplete\n\n"
                 f"Dispatcher exit code: {specialist_run.returncode}\n"
-                f"Report:\n{report[:6000]}"
+                f"All five specialist reviews are required before implementation.\n\n"
+                f"Report:\n{report[:10000]}"
             )
+            records.append(record)
+            write_log(task, records)
+            print("Specialist gate failed: refusing implementation because all five reviews did not succeed.", flush=True)
+            return 2
         prompt = (
             "You are the implementation lead for FOURTH CLAUSE Part One, Unity 6 URP, PC and Android. "
             "Use the five specialist reviews and repository context. Implement exactly one small, useful, safe source change. "

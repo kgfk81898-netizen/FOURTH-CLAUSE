@@ -146,24 +146,27 @@ def main() -> int:
         time.sleep(min(INTERVAL, remaining))
 
     # Only commit source/docs changes that survived validation.
-    status = run(["git", "status", "--short"]).stdout.strip()
-    if status:
-        run(["git", "config", "user.name", "github-actions[bot]"])
-        run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"])
-        commit = run(["git", "add", "--", "UnityProject/Assets/Scripts", "docs"])
-        if commit.returncode:
-            print(commit.stderr)
-            return 1
+    run(["git", "config", "user.name", "github-actions[bot]"])
+    run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"])
+    staged = run(["git", "add", "--", "UnityProject/Assets/Scripts", "docs"])
+    if staged.returncode:
+        print(staged.stderr)
+        return 1
+    staged_diff = run(["git", "diff", "--cached", "--quiet"])
+    if staged_diff.returncode == 1:
         commit = run(["git", "commit", "-m", "AI team: validated implementation session"])
         if commit.returncode:
             print(commit.stdout, commit.stderr)
             return 1
-        push = run(["git", "push", "origin", "HEAD"])
+        push = run(["git", "push", "-u", "origin", "HEAD"])
         if push.returncode:
             print(push.stderr)
             return 1
-    else:
+    elif staged_diff.returncode == 0:
         print("No source changes passed validation; nothing was committed.")
+    else:
+        print(staged_diff.stderr)
+        return 1
     print(f"Finished {cycle} implementation cycles.")
     return 0
 

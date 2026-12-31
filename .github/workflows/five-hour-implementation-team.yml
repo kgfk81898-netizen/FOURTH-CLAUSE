@@ -44,9 +44,11 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           AI_PRIMARY_PROVIDER: gemini
           # OpenAI is the configured fallback in this repository; DeepSeek was absent in the last run.
-          AI_FALLBACK_PROVIDER: openai
+          AI_FALLBACK_PROVIDER: none
           GEMINI_MODEL: gemini-4-hydrogen
-          OPENAI_MODEL: gpt-4.1-mini
+          AI_AGENT_CONCURRENCY: "2"
+          AI_REQUEST_TIMEOUT_SECONDS: "300"
+          AI_MAX_RETRIES: "2"
           TEAM_TASK: "${{ inputs.task || 'Work through the FOURTH CLAUSE Part One development backlog. Read docs/VISUAL-REFERENCE-PACK.md and docs/WASHINGTON-FULL-CITY-WORLD-ADDENDUM.md. Continuously develop the playable Washington, D.C. city itself, not only planning documents: improve the connected street network, city blocks, buildings, landmarks, lighting, roads, traffic, pedestrians, navigation and runtime streaming. Prefer concrete Unity scene/prefab/script changes and procedural generation where suitable. Preserve Part One screenplay continuity, verify each change, and never claim Unity runtime testing unless actually performed.' }}"
           TEAM_DURATION_SECONDS: "18000"
           TEAM_INTERVAL_SECONDS: "1500"
@@ -63,8 +65,8 @@ jobs:
           fi
           gh pr create --base main --head "${HEAD_BRANCH}" \
             --title "AI team: automated validated implementation session" \
-            --body "Autonomous city-development change. The agent team ran repository structural checks. Unity Editor compilation and device testing are not implied." \
-          && gh pr merge --squash --delete-branch
+            --body "Autonomous city-development change. The agent team ran repository structural checks. Unity Editor compilation and device testing are not implied."
+
       - name: Upload implementation log
         if: always()
         uses: actions/upload-artifact@v4

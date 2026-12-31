@@ -44,7 +44,7 @@ def ask(role: str, responsibility: str, task: str, context: str) -> tuple[str, s
     answer, provider = chat_completion([
         {"role": "system", "content": "You are a specialist game-development agent. Do not fabricate repository facts or test results."},
         {"role": "user", "content": prompt},
-    ], timeout=120)
+    ], timeout=max(30, int(os.getenv("AI_REQUEST_TIMEOUT_SECONDS", "300"))))
     print(f"[{role}] Response received from {provider}.", flush=True)
     return role, answer, provider
 

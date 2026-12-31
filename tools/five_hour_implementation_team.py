@@ -97,8 +97,7 @@ def main() -> int:
             "NO_SAFE_CHANGE if no safe code change can be justified. Never edit scenes, prefabs, .asset, .meta, "
             "packages, project settings, workflows, secrets, or files outside UnityProject/Assets/Scripts/ "
             "and docs/. Do not add dependencies. Preserve existing architecture and compile compatibility. "
-            "Do not claim tests were run. Include only complete, coherent changes; do not use placeholders.
-\n"
+            "Do not claim tests were run. Include only complete, coherent changes; do not use placeholders.\\n"
             f"Cycle: {cycle}\nTask: {task}\n\nCurrent context:\n{context}"
         )
         try:

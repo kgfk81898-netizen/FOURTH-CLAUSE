@@ -21,6 +21,8 @@ def run(args, **kw):
 def repo_context() -> str:
     paths = [
         "docs/AI_DEVELOPMENT_TEAM.md",
+        "docs/VISUAL-REFERENCE-PACK.md",
+        "docs/WASHINGTON-FULL-CITY-WORLD-ADDENDUM.md",
         "UnityProject/Assets/Scripts/RuntimeBootstrap.cs",
         "UnityProject/Assets/Scripts/ThirdPersonMotor.cs",
         "UnityProject/Assets/Scripts/ThirdPersonCamera.cs",
@@ -57,14 +59,20 @@ def validate_paths(patch: str) -> None:
         if path.endswith((".unity", ".prefab", ".asset", ".meta", ".asmdef")):
             raise ValueError(f"Unity serialized/config asset edits require a human: {path}")
 
+def write_log(task: str, records: list[str]) -> None:
+    (OUT / "IMPLEMENTATION-LOG.md").write_text(
+        "# FOURTH CLAUSE — Implementation session\n\n"
+        f"Task: {task}\nPrimary provider: {os.getenv('AI_PRIMARY_PROVIDER','gemini')}\n"
+        f"Fallback provider: {os.getenv('AI_FALLBACK_PROVIDER','none')}\n\n"
+        + "\n".join(records), encoding="utf-8")
+
 def main() -> int:
     if not any(os.getenv(name) for name in ("GEMINI_API_KEY", "DEEPSEEK_API_KEY", "OPENAI_API_KEY")):
-        print("No AI provider key is configured. Add GEMINI_API_KEY.")
+        print("No AI provider key is configured. Add GEMINI_API_KEY or OPENAI_API_KEY.")
         return 2
     task = os.getenv("TEAM_TASK", "").strip()
     if not task:
-        print("TEAM_TASK is required.")
-        return 2
+        task = "Review the FOURTH CLAUSE development backlog and implement one safe, verifiable improvement."
     deadline = time.monotonic() + DURATION
     cycle, records = 0, []
     context = repo_context()
@@ -77,8 +85,21 @@ def main() -> int:
         report_path = ROOT / "team-review.md"
         report = report_path.read_text(encoding="utf-8") if report_path.exists() else "No specialist report was produced."
         if specialist_run.returncode and "Completed 0 of 5" in specialist_run.stdout:
-            records.append(f"## Cycle {cycle}\n\nSpecialist review failed:\n{report[:4000]}")
-            break
+            records.append(
+                f"## Cycle {cycle} — specialist review failed\n\n"
+                f"STDOUT:\n{specialist_run.stdout[-6000:]}\n\n"
+                f"STDERR:\n{specialist_run.stderr[-6000:]}\n\n"
+                f"Report:\n{report[:6000]}"
+            )
+            write_log(task, records)
+            print("All five specialist agents failed; stopping instead of reporting a false success.", flush=True)
+            return 2
+        if specialist_run.returncode:
+            records.append(
+                f"## Cycle {cycle} — partial specialist failure\n\n"
+                f"STDOUT:\n{specialist_run.stdout[-3000:]}\n"
+                f"STDERR:\n{specialist_run.stderr[-3000:]}"
+            )
         prompt = (
             "You are the implementation lead for FOURTH CLAUSE Part One, Unity 6 URP, PC and Android. "
             "Use the five specialist reviews and repository context. Implement exactly one small, useful, safe source change. "
@@ -118,12 +139,10 @@ def main() -> int:
             record = f"## Cycle {cycle}\n\nFAILED: {exc}\n"
             if "429" in str(exc) or "quota" in str(exc).lower():
                 records.append(record)
+                write_log(task, records)
                 break
         records.append(record)
-        (OUT / "IMPLEMENTATION-LOG.md").write_text(
-            "# FOURTH CLAUSE — Implementation session\n\n"
-            f"Task: {task}\nPrimary provider: {os.getenv('AI_PRIMARY_PROVIDER','gemini')}\n\n"
-            + "\n".join(records), encoding="utf-8")
+        write_log(task, records)
         time.sleep(max(0, min(INTERVAL, deadline - time.monotonic())))
     run(["git", "config", "user.name", "github-actions[bot]"])
     run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"])

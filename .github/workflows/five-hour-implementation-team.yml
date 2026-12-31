@@ -1,0 +1,63 @@
+name: FOURTH CLAUSE — Five-hour implementation team
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "One bounded Part One implementation objective"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: fourth-clause-five-hour-implementation
+  cancel-in-progress: false
+
+jobs:
+  implement:
+    runs-on: ubuntu-latest
+    timeout-minutes: 305
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run bounded implementation cycles
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: gpt-4.1-mini
+          TEAM_TASK: ${{ inputs.task }}
+          TEAM_DURATION_SECONDS: "18000"
+          TEAM_INTERVAL_SECONDS: "1500"
+        run: python tools/five_hour_implementation_team.py
+      - name: Open pull request for validated changes
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -n "$(git log -1 --format=%s)" ] && [ -n "$(git status --porcelain)" ]; then
+            echo "Unexpected uncommitted changes remain; refusing PR creation."
+            exit 1
+          fi
+          if git diff --quiet origin/main...HEAD; then
+            echo "No validated source changes to propose."
+            exit 0
+          fi
+          gh pr create --base main --head "${GITHUB_REF_NAME}" \
+            --title "AI team: validated implementation session" \
+            --body "Automated bounded implementation proposal. Review every change. Structural checks passed; Unity Editor compilation and device testing are not implied."
+      - name: Upload implementation log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fourth-clause-implementation-session
+          path: ai-team-session/
+          if-no-files-found: warn
+          retention-days: 30

@@ -124,7 +124,7 @@ def main() -> int:
                 report = ROOT / "unity-structural-report.md"
                 report_text = report.read_text(encoding="utf-8") if report.exists() else validation.stdout
                 if validation.returncode:
-                    run(["git", "restore", "--worktree", "--", "UnityProject/Assets/Scripts", "docs"])
+                    run(["git", "apply", "--reverse", str(patch_file)])
                     raise RuntimeError("Structural validation failed; patch was reverted.\n" + report_text[:4000])
                 diffstat = run(["git", "diff", "--stat"]).stdout
                 record = f"## Cycle {cycle}\n\nPatch applied and structural validation passed.\n\n{diffstat}\n\n{report_text[:4000]}\n"

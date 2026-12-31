@@ -74,7 +74,12 @@ def main() -> int:
         return 2
     task = os.getenv("TEAM_TASK", "").strip()
     if not task:
-        task = "Review the FOURTH CLAUSE development backlog and implement one safe, verifiable improvement."
+        task = (
+            "Develop the explorable Washington, D.C. city for FOURTH CLAUSE Part One. "
+            "Prioritize connected streets, districts, procedural building blocks, landmarks, "
+            "street lighting, traffic, pedestrians, navigation and runtime streaming. "
+            "Make concrete Unity scene, prefab or C# changes where the repository supports them."
+        )
     deadline = time.monotonic() + DURATION
     cycle, records = 0, []
     context = repo_context()
@@ -86,7 +91,8 @@ def main() -> int:
         specialist_run = run([sys.executable, "tools/ai_team_dispatcher.py"], env=specialist_env)
         report_path = ROOT / "team-review.md"
         report = report_path.read_text(encoding="utf-8") if report_path.exists() else "No specialist report was produced."
-        if specialist_run.returncode and "Completed 0 of 5" in specialist_run.stdout:
+        completion = re.search(r"Completed (\d+) of 5 specialist reviews\.", specialist_run.stdout)
+        if specialist_run.returncode and (not completion or int(completion.group(1)) == 0):
             records.append(
                 f"## Cycle {cycle} — specialist review failed\n\n"
                 f"STDOUT:\n{specialist_run.stdout[-6000:]}\n\n"
@@ -152,7 +158,8 @@ def main() -> int:
         time.sleep(max(0, min(INTERVAL, deadline - time.monotonic())))
     run(["git", "config", "user.name", "github-actions[bot]"])
     run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"])
-    staged = run(["git", "add", "--", "UnityProject/Assets/Scripts", "docs"])
+    # Stage the full Unity Assets tree so validated scene, prefab, art and .meta changes are not lost.
+    staged = run(["git", "add", "-A", "--", "UnityProject/Assets", "docs"])
     if staged.returncode:
         print(staged.stderr); return 1
     staged_diff = run(["git", "diff", "--cached", "--quiet"])

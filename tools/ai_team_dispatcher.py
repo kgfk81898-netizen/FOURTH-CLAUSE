@@ -1,16 +1,11 @@
 #!/usr/bin/env python3
-"""Run bounded specialist reviews for a FOURTH CLAUSE task and write a team report.
-
-This first team runner is deliberately advisory: it does not edit source or merge PRs.
-"""
+"""Run bounded specialist reviews for a FOURTH CLAUSE task and write a team report."""
 from __future__ import annotations
 import concurrent.futures
-import json
 import os
-import urllib.request
 from pathlib import Path
+from ai_provider import chat_completion
 
-MODEL = os.getenv("OPENAI_MODEL", "gpt-4.1-mini")
 ROOT = Path.cwd()
 ROLES = {
     "Technical Lead": "Review Unity architecture, dependencies, scene integrity and technical risks. Propose the smallest next engineering task.",
@@ -31,12 +26,12 @@ CONTEXT_FILES = [
 def read_context() -> str:
     chunks = []
     for rel in CONTEXT_FILES:
-        p = ROOT / rel
-        if p.exists():
-            chunks.append(f"\n--- {rel} ---\n{p.read_text(encoding='utf-8')[:12000]}")
+        path = ROOT / rel
+        if path.exists():
+            chunks.append(f"\n--- {rel} ---\n{path.read_text(encoding='utf-8')[:12000]}")
     return "\n".join(chunks)
 
-def ask(role: str, responsibility: str, task: str, context: str, key: str) -> tuple[str, str]:
+def ask(role: str, responsibility: str, task: str, context: str) -> tuple[str, str, str]:
     prompt = (
         f"You are the {role} on the FOURTH CLAUSE development team. {responsibility}\n"
         "Be direct, evidence-based, and concise. Distinguish facts from assumptions. "
@@ -45,52 +40,41 @@ def ask(role: str, responsibility: str, task: str, context: str, key: str) -> tu
         "acceptance criteria, dependencies/blockers, and files likely to change.\n\n"
         f"USER TASK:\n{task}\n\nPROJECT CONTEXT:\n{context}"
     )
-    body = json.dumps({
-        "model": MODEL,
-        "messages": [
-            {"role": "system", "content": "You are a specialist game-development agent. Do not fabricate repository facts or test results."},
-            {"role": "user", "content": prompt}
-        ],
-        "temperature": 0.2
-    }).encode()
-    req = urllib.request.Request(
-        "https://api.openai.com/v1/chat/completions", data=body,
-        headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"}
-    )
-    with urllib.request.urlopen(req, timeout=120) as response:
-        data = json.loads(response.read().decode())
-    return role, data["choices"][0]["message"]["content"].strip()
+    answer, provider = chat_completion([
+        {"role": "system", "content": "You are a specialist game-development agent. Do not fabricate repository facts or test results."},
+        {"role": "user", "content": prompt},
+    ], timeout=120)
+    return role, answer, provider
 
 def main() -> int:
-    key = os.getenv("OPENAI_API_KEY")
-    if not key:
-        print("OPENAI_API_KEY is not configured. Add it as a GitHub Actions secret to activate specialist agents.")
+    if not any(os.getenv(name) for name in ("GEMINI_API_KEY", "DEEPSEEK_API_KEY", "OPENAI_API_KEY")):
+        print("No AI provider key is configured. Add GEMINI_API_KEY to GitHub Actions secrets.")
         return 2
     task = os.getenv("TEAM_TASK", "").strip()
     if not task:
         raise SystemExit("TEAM_TASK is required. Dispatch the workflow with a concrete task.")
     context = read_context()
-    results = {}
-    failures = {}
+    results, failures, providers = {}, {}, {}
     with concurrent.futures.ThreadPoolExecutor(max_workers=len(ROLES)) as pool:
-        jobs = {pool.submit(ask, role, duty, task, context, key): role for role, duty in ROLES.items()}
+        jobs = {pool.submit(ask, role, duty, task, context): role for role, duty in ROLES.items()}
         for future in concurrent.futures.as_completed(jobs):
             role = jobs[future]
             try:
-                name, answer = future.result()
+                name, answer, provider = future.result()
                 results[name] = answer
+                providers[name] = provider
             except Exception as exc:
                 failures[role] = str(exc)
-    order = list(ROLES)
     lines = [
         "# FOURTH CLAUSE — Specialist Team Review", "",
         f"**Task:** {task}", "",
-        f"**Model:** {MODEL}", "",
-        "> This is a multi-role AI review, not a Unity build or play-test. The agents do not modify the repository. The Director must select and authorize implementation work.", ""
+        f"**Primary provider:** {os.getenv('AI_PRIMARY_PROVIDER', 'gemini')}", "",
+        f"**Providers used:** {', '.join(sorted(set(providers.values()))) or 'none'}", "",
+        "> This is a multi-role AI review, not a Unity build or play-test. The agents do not modify the repository.", ""
     ]
-    for role in order:
+    for role in ROLES:
         if role in results:
-            lines += [f"## {role}", "", results[role], ""]
+            lines += [f"## {role} ({providers[role]})", "", results[role], ""]
         elif role in failures:
             lines += [f"## {role} — failed", "", failures[role], ""]
     lines += ["## Director's integration checklist", "",

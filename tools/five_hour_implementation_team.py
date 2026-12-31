@@ -10,7 +10,7 @@ DURATION = int(os.getenv("TEAM_DURATION_SECONDS", "18000"))
 INTERVAL = int(os.getenv("TEAM_INTERVAL_SECONDS", "1500"))
 MAX_PATCH_BYTES = 120_000
 MAX_FILES = 8
-ALLOWED_PREFIXES = ("UnityProject/Assets/Scripts/", "docs/")
+ALLOWED_PREFIXES = ("UnityProject/Assets/Scripts/", "UnityProject/Assets/Scenes/", "UnityProject/Assets/Prefabs/", "UnityProject/Assets/Art/", "docs/")
 DENIED_PARTS = ("/Editor/", "/Plugins/", "/StreamingAssets/", "/Resources/")
 OUT = ROOT / "ai-team-session"
 OUT.mkdir(exist_ok=True)
@@ -26,6 +26,8 @@ def repo_context() -> str:
         "UnityProject/Assets/Scripts/RuntimeBootstrap.cs",
         "UnityProject/Assets/Scripts/ThirdPersonMotor.cs",
         "UnityProject/Assets/Scripts/ThirdPersonCamera.cs",
+        "UnityProject/Assets/Scenes/Main.unity",
+        "docs/CITY-WORLD-BUILD-PLAN.md",
     ]
     chunks = []
     for rel in paths:
@@ -56,8 +58,8 @@ def validate_paths(patch: str) -> None:
             raise ValueError(f"Path outside allowlist: {path}")
         if any(part in path for part in DENIED_PARTS) or ".." in Path(path).parts:
             raise ValueError(f"Blocked path: {path}")
-        if path.endswith((".unity", ".prefab", ".asset", ".meta", ".asmdef")):
-            raise ValueError(f"Unity serialized/config asset edits require a human: {path}")
+        if not path.endswith((".cs", ".unity", ".prefab", ".asset", ".meta", ".md", ".json", ".txt")):
+            raise ValueError(f"Unsupported generated file type: {path}")
 
 def write_log(task: str, records: list[str]) -> None:
     (OUT / "IMPLEMENTATION-LOG.md").write_text(
@@ -104,8 +106,12 @@ def main() -> int:
             "You are the implementation lead for FOURTH CLAUSE Part One, Unity 6 URP, PC and Android. "
             "Use the five specialist reviews and repository context. Implement exactly one small, useful, safe source change. "
             "Return ONLY a unified git diff inside a diff code fence, or the exact text NO_SAFE_CHANGE. "
-            "Never edit scenes, prefabs, .asset, .meta, packages, project settings, workflows, secrets, or files outside "
-            "UnityProject/Assets/Scripts/ and docs/. Do not add dependencies. Preserve architecture. "
+            "You MAY edit Unity C# scripts, Main.unity, prefabs, art-side text/config assets, their required .meta files, and docs. "
+            "For every new or moved Unity asset, include a valid matching .meta file and preserve GUID references. "
+            "Prioritize building the explorable Washington city: street network, blocks, building placement, lighting, "
+            "landmarks, traffic/pedestrian systems and streaming/performance. Use procedural runtime generation when "
+            "binary art assets cannot be produced as text. Never fabricate downloaded models or claim assets exist. "
+            "Do not edit packages, project settings, workflows, secrets, or files outside the allowlist. Preserve architecture. "
             "Do not claim tests were run. No placeholders.\n"
             f"Cycle: {cycle}\nTask: {task}\n\nSpecialist reviews:\n{report[:18000]}\n\nRepository context:\n{context}"
         )

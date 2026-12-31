@@ -32,6 +32,7 @@ def read_context() -> str:
     return "\n".join(chunks)
 
 def ask(role: str, responsibility: str, task: str, context: str) -> tuple[str, str, str]:
+    print(f"[agent:start] {role}", flush=True)
     prompt = (
         f"You are the {role} on the FOURTH CLAUSE development team. {responsibility}\n"
         "Be direct, evidence-based, and concise. Distinguish facts from assumptions. "
@@ -44,6 +45,7 @@ def ask(role: str, responsibility: str, task: str, context: str) -> tuple[str, s
         {"role": "system", "content": "You are a specialist game-development agent. Do not fabricate repository facts or test results."},
         {"role": "user", "content": prompt},
     ], timeout=120)
+    print(f"[agent:done] {role} via {provider}", flush=True)
     return role, answer, provider
 
 def main() -> int:
@@ -65,6 +67,7 @@ def main() -> int:
                 providers[name] = provider
             except Exception as exc:
                 failures[role] = str(exc)
+                print(f"[agent:failed] {role}: {exc}", flush=True)
     lines = [
         "# FOURTH CLAUSE — Specialist Team Review", "",
         f"**Task:** {task}", "",

@@ -57,7 +57,7 @@ def main() -> int:
         raise SystemExit("TEAM_TASK is required. Dispatch the workflow with a concrete task.")
     context = read_context()
     results, failures, providers = {}, {}, {}
-    with concurrent.futures.ThreadPoolExecutor(max_workers=len(ROLES)) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(2, int(os.getenv('AI_AGENT_CONCURRENCY', '2'))))) as pool:
         jobs = {pool.submit(ask, role, duty, task, context): role for role, duty in ROLES.items()}
         for future in concurrent.futures.as_completed(jobs):
             role = jobs[future]
@@ -85,8 +85,8 @@ def main() -> int:
               "- Require structural validation and Unity Editor evidence where applicable.",
               "- Do not merge until acceptance criteria pass.", ""]
     Path("team-review.md").write_text("\n".join(lines), encoding="utf-8")
-    print(f"Completed {len(results)} of {len(ROLES)} specialist reviews.")
-    return 0 if results else 1
+    print(f"Completed {len(results)} of {len(ROLES)} specialist reviews; failed {len(failures)}.", flush=True)
+    return 0 if len(results) == len(ROLES) else 2
 
 if __name__ == "__main__":
     raise SystemExit(main())

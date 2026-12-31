@@ -337,6 +337,9 @@ namespace FourthClause
             var follow=cameraObject.AddComponent<ThirdPersonCamera>();
             follow.Target=player.transform;
             cameraObject.transform.position=player.transform.position+new Vector3(0,4.2f,-7.5f);
+            var rainObject=new GameObject("Rain Weather System");
+            var rain=rainObject.AddComponent<RainEffectBootstrap>();
+            rain.FollowTarget=player.transform;
         }
 
         private static GameObject CreatePrimitive(string name,PrimitiveType type,Vector3 pos,Vector3 scale,Material material)

@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Run bounded specialist reviews for a FOURTH CLAUSE task and write a team report."""
 from __future__ import annotations
-import concurrent.futures
 import os
 from pathlib import Path
 from ai_provider import chat_completion
@@ -57,16 +56,15 @@ def main() -> int:
         raise SystemExit("TEAM_TASK is required. Dispatch the workflow with a concrete task.")
     context = read_context()
     results, failures, providers = {}, {}, {}
-    with concurrent.futures.ThreadPoolExecutor(max_workers=len(ROLES)) as pool:
-        jobs = {pool.submit(ask, role, duty, task, context): role for role, duty in ROLES.items()}
-        for future in concurrent.futures.as_completed(jobs):
-            role = jobs[future]
-            try:
-                name, answer, provider = future.result()
-                results[name] = answer
-                providers[name] = provider
-            except Exception as exc:
-                failures[role] = str(exc)
+    # Serialize requests to avoid burst rate limits on one provider.
+    for role, duty in ROLES.items():
+        try:
+            name, answer, provider = ask(role, duty, task, context)
+            results[name] = answer
+            providers[name] = provider
+        except Exception as exc:
+            failures[role] = str(exc)
+            print(f"[{role}] FAILED: {exc}", flush=True)
     lines = [
         "# FOURTH CLAUSE — Specialist Team Review", "",
         f"**Task:** {task}", "",
@@ -85,8 +83,8 @@ def main() -> int:
               "- Require structural validation and Unity Editor evidence where applicable.",
               "- Do not merge until acceptance criteria pass.", ""]
     Path("team-review.md").write_text("\n".join(lines), encoding="utf-8")
-    print(f"Completed {len(results)} of {len(ROLES)} specialist reviews.")
-    return 0 if results else 1
+    print(f"Completed {len(results)} of {len(ROLES)} specialist reviews; failed {len(failures)}.", flush=True)
+    return 0 if len(results) == len(ROLES) else 2
 
 if __name__ == "__main__":
     raise SystemExit(main())
